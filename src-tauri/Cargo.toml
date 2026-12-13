@@ -60,7 +60,7 @@ objc2-application-services = { version = "0.3", features = ["HIServices", "AXUIE
 # Windows-only OS adapters (src/platform/windows/). See ADR 0004 (OCR) and ADR 0005 (capture).
 [target.'cfg(windows)'.dependencies]
 windows-capture = "2"
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Foundation",
   "Foundation_Collections",
   "Globalization",
