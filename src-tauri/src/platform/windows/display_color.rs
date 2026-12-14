@@ -18,9 +18,9 @@ use windows::Win32::Graphics::Dxgi::{
 use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONULL, MonitorFromWindow};
 use windows::core::Interface;
 
+use super::hwnd_from_id;
 use crate::Error;
 use crate::traits::{CaptureColorMode, WindowId};
-use super::hwnd_from_id;
 
 fn unavailable(reason: &str) -> Error {
     Error::CaptureFailed(format!(
