@@ -161,13 +161,26 @@ impl AppState {
     ///
     /// # Errors
     /// Returns a window or capture error if the requested session cannot start.
-    pub fn start_capture_with_mode(&self, max_fps: u32, mode: CaptureColorMode, hdr_white_nits: u32) -> Result<GameWindow, Error> {
+    pub fn start_capture_with_mode(
+        &self,
+        max_fps: u32,
+        mode: CaptureColorMode,
+        hdr_white_nits: u32,
+    ) -> Result<GameWindow, Error> {
         let window = self.finder.find_game_window()?;
-        if window.minimized { return Err(Error::WindowMinimized); }
+        if window.minimized {
+            return Err(Error::WindowMinimized);
+        }
         let mut capture = self.lock_capture();
         self.capturing.store(false, Ordering::SeqCst);
-        *self.pinned.lock().unwrap_or_else(PoisonError::into_inner) = regions::PinnedFrames::default();
-        if let Err(error) = capture.start_with_mode(&window, max_fps.clamp(1, 60), mode, hdr_white_nits.clamp(80, 400)) {
+        *self.pinned.lock().unwrap_or_else(PoisonError::into_inner) =
+            regions::PinnedFrames::default();
+        if let Err(error) = capture.start_with_mode(
+            &window,
+            max_fps.clamp(1, 60),
+            mode,
+            hdr_white_nits.clamp(80, 400),
+        ) {
             capture.stop();
             return Err(error);
         }
@@ -188,7 +201,11 @@ impl AppState {
         CaptureStatus {
             running,
             color_mode: running.then(|| capture.color_mode()),
-            hdr_white_nits: if running { capture.hdr_white_nits() } else { None },
+            hdr_white_nits: if running {
+                capture.hdr_white_nits()
+            } else {
+                None
+            },
             fps: capture.fps(),
             frame: capture.latest_frame().map(|f| FrameInfo {
                 seq: f.seq(),
@@ -416,8 +433,17 @@ pub fn window_candidates(state: tauri::State<'_, AppState>) -> Result<Vec<Window
 /// [`Error::WindowNotFound`], [`Error::WindowMinimized`], [`Error::PermissionDenied`] or
 /// [`Error::CaptureFailed`].
 #[tauri::command]
-pub fn start_capture(state: tauri::State<'_, AppState>, max_fps: u32, color_mode: Option<CaptureColorMode>, hdr_white_nits: Option<u32>) -> Result<GameWindow, Error> {
-    state.start_capture_with_mode(max_fps, color_mode.unwrap_or_default(), hdr_white_nits.unwrap_or(200))
+pub fn start_capture(
+    state: tauri::State<'_, AppState>,
+    max_fps: u32,
+    color_mode: Option<CaptureColorMode>,
+    hdr_white_nits: Option<u32>,
+) -> Result<GameWindow, Error> {
+    state.start_capture_with_mode(
+        max_fps,
+        color_mode.unwrap_or_default(),
+        hdr_white_nits.unwrap_or(200),
+    )
 }
 
 /// Stops capturing. Safe to call when not capturing.
@@ -683,8 +709,14 @@ mod tests {
     #[test]
     fn fake_capture_adapter_rejects_windows_only_modes() {
         let state = state_with(vec![white_frame()], vec![]);
-        assert!(matches!(state.start_capture_with_mode(30, CaptureColorMode::Hdr, 200), Err(Error::Unsupported)));
-        assert!(matches!(state.start_capture_with_mode(30, CaptureColorMode::Auto, 200), Err(Error::Unsupported)));
+        assert!(matches!(
+            state.start_capture_with_mode(30, CaptureColorMode::Hdr, 200),
+            Err(Error::Unsupported)
+        ));
+        assert!(matches!(
+            state.start_capture_with_mode(30, CaptureColorMode::Auto, 200),
+            Err(Error::Unsupported)
+        ));
         assert!(!state.capture_status().running);
     }
 
