@@ -1,8 +1,9 @@
 //! Experimental scRGB (linear RGBA16F) to SDR BGRA8 conversion for window capture.
 //! Fixed session white and luminance-preserving tone mapping, adapted from Mugen HDR Capture.
-//! Windows scRGB 1.0 corresponds to 80 nits. Automatic display detection is a separate task.
+//! Windows scRGB 1.0 corresponds to 80 nits; Auto resolves Windows SDR reference white in
+//! `display_color`.
 
- use crate::error::Error;
+use crate::error::Error;
 use crate::frame::Frame;
 
  const KNEE: f32 = 0.75;
