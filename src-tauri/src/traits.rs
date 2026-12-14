@@ -99,16 +99,28 @@ pub trait FrameSource {
     ///
     /// # Errors
     /// Returns [Error::Unsupported] when the requested mode is not supported by this adapter.
-    fn start_with_mode(&mut self, window: &GameWindow, max_fps: u32, mode: CaptureColorMode, _hdr_white_nits: u32) -> Result<(), Error> {
-        if mode != CaptureColorMode::Sdr { return Err(Error::Unsupported); }
+    fn start_with_mode(
+        &mut self,
+        window: &GameWindow,
+        max_fps: u32,
+        mode: CaptureColorMode,
+        _hdr_white_nits: u32,
+    ) -> Result<(), Error> {
+        if mode != CaptureColorMode::Sdr {
+            return Err(Error::Unsupported);
+        }
         self.start(window, max_fps)
     }
 
     /// The actual color mode selected for the current capture session.
-    fn color_mode(&self) -> CaptureColorMode { CaptureColorMode::Sdr }
+    fn color_mode(&self) -> CaptureColorMode {
+        CaptureColorMode::Sdr
+    }
 
     /// HDR reference white used for the current session, or None for SDR.
-    fn hdr_white_nits(&self) -> Option<u32> { None }
+    fn hdr_white_nits(&self) -> Option<u32> {
+        None
+    }
 
     /// The most recent frame, if one has arrived since start. Older frames are dropped,
     /// never queued, so this is always "what the game looks like now". Shared (`Arc`) so
