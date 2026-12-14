@@ -20,7 +20,7 @@ use windows_capture::settings::{
 };
 use windows_capture::window::Window;
 
-use super::hdr::{normalize_hdr, HdrCurve};
+use super::hdr::{HdrCurve, normalize_hdr};
 use super::hwnd_from_id;
 use super::window::client_area_in_frame;
 use crate::error::Error;
@@ -105,8 +105,15 @@ impl GraphicsCaptureApiHandler for Handler {
         let seq = self.shared.seq.fetch_add(1, Ordering::Relaxed) + 1;
         let frame = match format {
             ColorFormat::Bgra8 => Frame::from_bgra(width, height, seq, pixels.to_vec())?,
-            ColorFormat::Rgba16F => normalize_hdr(width, height, seq, pixels,
-                self.hdr_curve.as_ref().ok_or_else(|| Error::InvalidFrame("missing HDR curve".into()))?)?,
+            ColorFormat::Rgba16F => normalize_hdr(
+                width,
+                height,
+                seq,
+                pixels,
+                self.hdr_curve
+                    .as_ref()
+                    .ok_or_else(|| Error::InvalidFrame("missing HDR curve".into()))?,
+            )?,
             ColorFormat::Rgba8 => {
                 return Err(Error::InvalidFrame("unexpected capture color format".into()).into());
             }
@@ -248,7 +255,10 @@ impl FrameSource for WgcCapture {
         let (mode, white) = if mode == CaptureColorMode::Auto {
             super::display_color::resolve(window.id)?
         } else {
-            (mode, (mode == CaptureColorMode::Hdr).then_some(hdr_white_nits.clamp(80, 400)))
+            (
+                mode,
+                (mode == CaptureColorMode::Hdr).then_some(hdr_white_nits.clamp(80, 400)),
+            )
         };
         let options = choose_options(Support::detect(), max_fps);
         let control = Handler::start_free_threaded(self.settings(window, options, mode, white))
