@@ -148,7 +148,7 @@ mod tests {
     #[test]
     fn conversion_preserves_dimensions_sequence_and_channel_order() {
         let raw: Vec<u8> = [0x4100_u16, 0, 0x3c00, 0, 0, 0x3c00, 0, 0x3c00]
-             .into_iter()
+            .into_iter()
             .flat_map(u16::to_le_bytes)
             .collect();
         let frame = normalize_hdr(2, 1, 7, &raw, &HdrCurve::new(200)).unwrap();
