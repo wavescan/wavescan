@@ -6,7 +6,7 @@
 use crate::error::Error;
 use crate::frame::Frame;
 
- const KNEE: f32 = 0.75;
+const KNEE: f32 = 0.75;
 
 /// Decode positive finite IEEE 754 binary16 samples. Negative and invalid samples are black.
 fn linear_value(bits: u16) -> f32 {
@@ -22,10 +22,18 @@ fn linear_value(bits: u16) -> f32 {
 }
 
 /// sRGB transfer applied to a linear display-relative value.
-#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "clamped to byte range")]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "clamped to byte range"
+)]
 fn encode_srgb(x: f32) -> u8 {
     let x = x.clamp(0.0, 1.0);
-    let s = if x <= 0.003_130_8 { 12.92 * x } else { 1.055 * x.powf(1.0 / 2.4) - 0.055 };
+    let s = if x <= 0.003_130_8 {
+        12.92 * x
+    } else {
+        1.055 * x.powf(1.0 / 2.4) - 0.055
+    };
     (s * 255.0).round().clamp(0.0, 255.0) as u8
 }
 
@@ -33,15 +41,27 @@ fn encode_srgb(x: f32) -> u8 {
 /// A shared RGB scale preserves hue; compress only out-of-gamut highlights.
 fn map_rgb(r: f32, g: f32, b: f32) -> [f32; 3] {
     let l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    if l <= 0.0 { return [0.0; 3]; }
-    let mapped = if l <= KNEE { l } else { KNEE + 0.25 * (l - KNEE) / (0.25 + l - KNEE) };
+    if l <= 0.0 {
+        return [0.0; 3];
+    }
+    let mapped = if l <= KNEE {
+        l
+    } else {
+        KNEE + 0.25 * (l - KNEE) / (0.25 + l - KNEE)
+    };
     let scale = mapped / l;
     let (r, g, b) = (r * scale, g * scale, b * scale);
     let peak = r.max(g).max(b);
     if peak > 1.0 {
         let t = (1.0 - mapped) / (peak - mapped);
-        [mapped + (r - mapped) * t, mapped + (g - mapped) * t, mapped + (b - mapped) * t]
-    } else { [r, g, b] }
+        [
+            mapped + (r - mapped) * t,
+            mapped + (g - mapped) * t,
+            mapped + (b - mapped) * t,
+        ]
+    } else {
+        [r, g, b]
+    }
 }
 
 /// Immutable tables per capture session. Avoid three power calls per pixel.
@@ -54,12 +74,20 @@ impl HdrCurve {
     pub(super) fn new(white_nits: u32) -> Self {
         let white = f32::from(u16::try_from(white_nits.clamp(80, 400)).unwrap_or(200)) / 80.0;
         Self {
-            scaled: (0..=u16::MAX).map(|bits| linear_value(bits).min(125.0) / white).collect(),
-            srgb: (0..=u16::MAX).map(|i| encode_srgb(f32::from(i) / 65535.0)).collect(),
+            scaled: (0..=u16::MAX)
+                .map(|bits| linear_value(bits).min(125.0) / white)
+                .collect(),
+            srgb: (0..=u16::MAX)
+                .map(|i| encode_srgb(f32::from(i) / 65535.0))
+                .collect(),
         }
     }
 
-    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "finite normalized RGB is clamped to LUT range")]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "finite normalized RGB is clamped to LUT range"
+    )]
     fn convert(&self, r: u16, g: u16, b: u16) -> [u8; 3] {
         let [r, g, b] = [r, g, b].map(|i| self.scaled[usize::from(i)]);
         map_rgb(r, g, b).map(|v| self.srgb[(v.clamp(0.0, 1.0) * 65535.0).round() as usize])
@@ -120,7 +148,9 @@ mod tests {
     #[test]
     fn conversion_preserves_dimensions_sequence_and_channel_order() {
         let raw: Vec<u8> = [0x4100_u16, 0, 0x3c00, 0, 0, 0x3c00, 0, 0x3c00]
-            .into_iter().flat_map(u16::to_le_bytes).collect();
+             .into_iter()
+            .flat_map(u16::to_le_bytes)
+            .collect();
         let frame = normalize_hdr(2, 1, 7, &raw, &HdrCurve::new(200)).unwrap();
         assert_eq!((frame.width(), frame.height(), frame.seq()), (2, 1, 7));
         let curve = HdrCurve::new(200);
@@ -128,14 +158,19 @@ mod tests {
         assert_eq!(frame.pixel(0, 0), Some([b, g, r, 255]));
         let [r, g, b] = curve.convert(0, 0x3c00, 0);
         assert_eq!(frame.pixel(1, 0), Some([b, g, r, 255]));
-        assert_eq!(normalize_hdr(2, 1, 7, &raw, &HdrCurve::new(200)).unwrap(), frame);
+        assert_eq!(
+            normalize_hdr(2, 1, 7, &raw, &HdrCurve::new(200)).unwrap(),
+            frame
+        );
     }
 
     #[test]
     fn lower_reference_white_brightens_the_same_sample() {
         let bright = HdrCurve::new(100);
         let dark = HdrCurve::new(350);
-        assert!(bright.convert(0x3c00, 0x3c00, 0x3c00)[0] > dark.convert(0x3c00, 0x3c00, 0x3c00)[0]);
+        assert!(
+            bright.convert(0x3c00, 0x3c00, 0x3c00)[0] > dark.convert(0x3c00, 0x3c00, 0x3c00)[0]
+        );
         assert_eq!(HdrCurve::new(0).scaled, HdrCurve::new(80).scaled);
         assert_eq!(HdrCurve::new(999).scaled, HdrCurve::new(400).scaled);
     }
@@ -160,11 +195,17 @@ mod tests {
     #[test]
     fn lookup_matches_transfer_within_one_byte() {
         let curve = HdrCurve::new(350);
-        for rgb in [[0x3c00, 0x4000, 0x4200], [0x5000, 0x4500, 0x4100], [0, 1, 0x7e00]] {
+        for rgb in [
+            [0x3c00, 0x4000, 0x4200],
+            [0x5000, 0x4500, 0x4100],
+            [0, 1, 0x7e00],
+        ] {
             let [r, g, b] = rgb.map(|i| curve.scaled[usize::from(i)]);
             let expected = map_rgb(r, g, b).map(encode_srgb);
             let actual = curve.convert(rgb[0], rgb[1], rgb[2]);
-            for i in 0..3 { assert!(actual[i].abs_diff(expected[i]) <= 1); }
+            for i in 0..3 {
+                assert!(actual[i].abs_diff(expected[i]) <= 1);
+            }
         }
     }
 
