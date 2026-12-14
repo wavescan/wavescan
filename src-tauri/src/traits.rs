@@ -98,7 +98,7 @@ pub trait FrameSource {
     /// Starts capture with an explicit color mode. Non-Windows adapters remain SDR-only.
     ///
     /// # Errors
-    /// Returns [Error::Unsupported] when the requested mode is not supported by this adapter.
+    /// Returns [`Error::Unsupported`] when the requested mode is not supported by this adapter.
     fn start_with_mode(
         &mut self,
         window: &GameWindow,

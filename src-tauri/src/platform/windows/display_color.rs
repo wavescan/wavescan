@@ -154,10 +154,12 @@ pub(super) fn resolve(window: WindowId) -> Result<(CaptureColorMode, Option<u32>
                 ),
                 _ => return Err(unavailable("unsupported output color space")),
             };
-            // SAFETY: monitor query/factory validity only read OS state.
-            if unsafe { MonitorFromWindow(hwnd_from_id(window), MONITOR_DEFAULTTONULL) } != monitor
-                || !unsafe { factory.IsCurrent() }.as_bool()
-            {
+            // SAFETY: HWND comes from the window finder; this only queries OS state.
+            let current_monitor =
+                unsafe { MonitorFromWindow(hwnd_from_id(window), MONITOR_DEFAULTTONULL) };
+            // SAFETY: factory is a live DXGI interface; this only checks its validity.
+            let factory_current = unsafe { factory.IsCurrent() }.as_bool();
+            if current_monitor != monitor || !factory_current {
                 return Err(unavailable("display topology changed; restart capture"));
             }
             return Ok(resolved);

@@ -40,24 +40,24 @@ fn encode_srgb(x: f32) -> u8 {
 /// Fixed luminance shoulder adapted from Mugen HDR Capture ToneMap.cs.
 /// A shared RGB scale preserves hue; compress only out-of-gamut highlights.
 fn map_rgb(r: f32, g: f32, b: f32) -> [f32; 3] {
-    let l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    if l <= 0.0 {
+    let luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if luminance <= 0.0 {
         return [0.0; 3];
     }
-    let mapped = if l <= KNEE {
-        l
+    let mapped = if luminance <= KNEE {
+        luminance
     } else {
-        KNEE + 0.25 * (l - KNEE) / (0.25 + l - KNEE)
+        KNEE + 0.25 * (luminance - KNEE) / (0.25 + luminance - KNEE)
     };
-    let scale = mapped / l;
+    let scale = mapped / luminance;
     let (r, g, b) = (r * scale, g * scale, b * scale);
     let peak = r.max(g).max(b);
     if peak > 1.0 {
-        let t = (1.0 - mapped) / (peak - mapped);
+        let compression = (1.0 - mapped) / (peak - mapped);
         [
-            mapped + (r - mapped) * t,
-            mapped + (g - mapped) * t,
-            mapped + (b - mapped) * t,
+            mapped + (r - mapped) * compression,
+            mapped + (g - mapped) * compression,
+            mapped + (b - mapped) * compression,
         ]
     } else {
         [r, g, b]
