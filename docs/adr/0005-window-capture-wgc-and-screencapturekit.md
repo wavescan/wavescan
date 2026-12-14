@@ -32,6 +32,8 @@ Inventory Kamera captures with GDI `CopyFromScreen`. That needs the game in the 
   - WGC needs Windows 10 1903+. Exclusive fullscreen might not be capturable; the spike verifies this, and if so we tell users to use borderless.
   - SCK needs macOS 13+ in practice, and the permission prompt requires an app restart.
   - HDR still alters colours, so we tell users to turn HDR off.
+    **Superseded 2026-12-14:** the opt-in Windows HDR normalization path is described in
+    [ADR 0039](./0039-windows-hdr-capture-normalization.md).
 
 ## Guidance
 

@@ -1,0 +1,150 @@
+//! Read-only display metadata for automatic game-window capture.
+//! DXGI identifies the active output color space; Windows CCD supplies SDR white.
+//! Adapted from Mugen HDR Capture (9cc7efbc). No desktop capture or display writes.
+use windows::Win32::Devices::Display::{
+    DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL, DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME,
+    DISPLAYCONFIG_MODE_INFO, DISPLAYCONFIG_PATH_INFO, DISPLAYCONFIG_SDR_WHITE_LEVEL,
+    DISPLAYCONFIG_SOURCE_DEVICE_NAME, DisplayConfigGetDeviceInfo, GetDisplayConfigBufferSizes,
+    QDC_ONLY_ACTIVE_PATHS, QueryDisplayConfig,
+};
+use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS};
+use windows::Win32::Graphics::Dxgi::Common::{
+    DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709, DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020,
+    DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709,
+};
+use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1, IDXGIOutput6, DXGI_ERROR_NOT_FOUND};
+use windows::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONULL};
+use windows::core::Interface;
+
+use crate::traits::{CaptureColorMode, WindowId};
+use crate::Error;
+use super::hwnd_from_id;
+
+fn unavailable(reason: &str) -> Error {
+    Error::CaptureFailed(format!("Automatic display color detection: {reason}. Select manual HDR or SDR in Settings."))
+}
+
+fn white_nits(raw: u32) -> Option<u32> {
+    // Windows 1000 = 80 nits. Round to the integer supported by the session curve.
+    // Fail explicitly for values outside the existing calibrated range.
+    let n = (u64::from(raw) * 80 + 500) / 1000;
+    (80..=400).contains(&n).then(|| u32::try_from(n).ok()).flatten()
+}
+
+fn name(buf: &[u16]) -> String {
+    String::from_utf16_lossy(&buf[..buf.iter().position(|&x| x == 0).unwrap_or(buf.len())])
+}
+
+fn read_white(device_name: &str) -> Result<u32, Error> {
+    for _ in 0..4 {
+        let (mut pc, mut mc) = (0_u32, 0_u32);
+        // SAFETY: both count outputs are valid writable u32 values.
+        let result = unsafe { GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &raw mut pc, &raw mut mc) };
+        if result != ERROR_SUCCESS || pc == 0 || mc == 0 || pc > 4096 || mc > 8192 {
+            return Err(unavailable("active display paths unavailable"));
+        }
+        let mut paths = vec![DISPLAYCONFIG_PATH_INFO::default(); pc as usize];
+        let mut modes = vec![DISPLAYCONFIG_MODE_INFO::default(); mc as usize];
+        // SAFETY: arrays have the requested capacities and count pointers are writable.
+        let result = unsafe {
+            QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &raw mut pc, paths.as_mut_ptr(), &raw mut mc, modes.as_mut_ptr(), None)
+        };
+        if result == ERROR_INSUFFICIENT_BUFFER { continue; }
+        if result != ERROR_SUCCESS || pc as usize > paths.len() {
+            return Err(unavailable("could not read active display paths"));
+        }
+        let mut found = None;
+        for path in &paths[..pc as usize] {
+            let mut source = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
+            source.header.r#type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+            source.header.size = u32::try_from(std::mem::size_of_val(&source)).map_err(|_| unavailable("source size"))?;
+            source.header.adapterId = path.sourceInfo.adapterId;
+            source.header.id = path.sourceInfo.id;
+            // SAFETY: source begins with the requested header and is correctly sized.
+            if unsafe { DisplayConfigGetDeviceInfo(&raw mut source.header) } != 0 {
+                return Err(unavailable("could not identify an active display source"));
+            }
+            if !name(&source.viewGdiDeviceName).eq_ignore_ascii_case(device_name) { continue; }
+            let mut white = DISPLAYCONFIG_SDR_WHITE_LEVEL::default();
+            white.header.r#type = DISPLAYCONFIG_DEVICE_INFO_GET_SDR_WHITE_LEVEL;
+            white.header.size = u32::try_from(std::mem::size_of_val(&white)).map_err(|_| unavailable("white size"))?;
+            white.header.adapterId = path.targetInfo.adapterId;
+            white.header.id = path.targetInfo.id;
+            // SAFETY: white begins with the requested header and is correctly sized.
+            if unsafe { DisplayConfigGetDeviceInfo(&raw mut white.header) } != 0 {
+                return Err(unavailable("Windows SDR white unavailable"));
+            }
+            let n = white_nits(white.SDRWhiteLevel).ok_or_else(|| unavailable("Windows SDR white outside 80–400 nits"))?;
+            if found.is_some_and(|prev| prev != n) {
+                return Err(unavailable("cloned displays disagree on SDR white"));
+            }
+            found = Some(n);
+        }
+        return found.ok_or_else(|| unavailable("game monitor not found in active display paths"));
+    }
+    Err(unavailable("display topology kept changing"))
+}
+
+pub(super) fn resolve(window: WindowId) -> Result<(CaptureColorMode, Option<u32>), Error> {
+    // SAFETY: HWND is a window identifier from our window finder; no monitor means failure.
+    let monitor = unsafe { MonitorFromWindow(hwnd_from_id(window), MONITOR_DEFAULTTONULL) };
+    if monitor.0.is_null() { return Err(unavailable("game has no monitor")); }
+    // SAFETY: DXGI factory creation and enumeration only query OS metadata.
+    let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.map_err(|_| unavailable("DXGI unavailable"))?;
+    for a in 0..64 {
+        // SAFETY: factory is live; out-of-range enumeration returns an error.
+        let adapter = match unsafe { factory.EnumAdapters1(a) } {
+            Ok(x) => x,
+            Err(e) if e.code() == DXGI_ERROR_NOT_FOUND => break,
+            Err(_) => return Err(unavailable("adapter enumeration failed")),
+        };
+        for o in 0..64 {
+            // SAFETY: adapter is live; out-of-range enumeration returns an error.
+            let output = match unsafe { adapter.EnumOutputs(o) } {
+                Ok(x) => x,
+                Err(e) if e.code() == DXGI_ERROR_NOT_FOUND => break,
+                Err(_) => return Err(unavailable("output enumeration failed")),
+            };
+            // SAFETY: output is live.
+            let desc = unsafe { output.GetDesc() }.map_err(|_| unavailable("output description unavailable"))?;
+            if desc.Monitor != monitor { continue; }
+            let output6: IDXGIOutput6 = output.cast().map_err(|_| unavailable("DXGI color metadata unavailable"))?;
+            // SAFETY: output6 is a live DXGI interface.
+            let desc = unsafe { output6.GetDesc1() }.map_err(|_| unavailable("output color space unavailable"))?;
+            if !desc.AttachedToDesktop.as_bool() || desc.Monitor != monitor {
+                return Err(unavailable("game monitor changed"));
+            }
+            let resolved = match desc.ColorSpace {
+                DXGI_COLOR_SPACE_RGB_FULL_G22_NONE_P709 => (CaptureColorMode::Sdr, None),
+                DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020 | DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 =>
+                    (CaptureColorMode::Hdr, Some(read_white(&name(&desc.DeviceName))?)),
+                _ => return Err(unavailable("unsupported output color space")),
+            };
+            // SAFETY: monitor query/factory validity only read OS state.
+            if unsafe { MonitorFromWindow(hwnd_from_id(window), MONITOR_DEFAULTTONULL) } != monitor
+                || !unsafe { factory.IsCurrent() }.as_bool() {
+                return Err(unavailable("display topology changed; restart capture"));
+            }
+            return Ok(resolved);
+        }
+    }
+    Err(unavailable("game monitor not found in DXGI"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn windows_white_units() {
+        assert_eq!(white_nits(1000), Some(80));
+        assert_eq!(white_nits(2538), Some(203));
+        assert_eq!(white_nits(3500), Some(280));
+        assert_eq!(white_nits(5000), Some(400));
+        assert_eq!(white_nits(0), None);
+        assert_eq!(white_nits(u32::MAX), None);
+    }
+    #[test]
+    fn source_name_stops_at_nul() {
+        assert_eq!(name(&[65, 66, 0, 67]), "AB");
+    }
+}
