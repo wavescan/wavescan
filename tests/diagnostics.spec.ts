@@ -34,7 +34,7 @@ function healthy(): DiagnosticsInput {
     candidates: [{ title: "Wuthering Waves  ", class: "UnrealWindow", matched: true }],
     capture: {
       ok: true,
-      value: { running: true, fps: 58, frame: { seq: 120, width: 2880, height: 1800 } },
+      value: { running: true, color_mode: "sdr", hdr_white_nits: null, fps: 58, frame: { seq: 120, width: 2880, height: 1800 } },
     },
     ocr: [
       {
@@ -85,11 +85,11 @@ describe("diagnostics checks", () => {
 
   it("warns on a low frame rate and fails when no frames arrive", () => {
     const low = healthy();
-    low.capture = { ok: true, value: { running: true, fps: 5, frame: { seq: 5, width: 2880, height: 1800 } } };
+    low.capture = { ok: true, value: { running: true, color_mode: "sdr", hdr_white_nits: null, fps: 5, frame: { seq: 5, width: 2880, height: 1800 } } };
     expect(statusOf(low, "capture")).toBe("warn");
 
     const none = healthy();
-    none.capture = { ok: true, value: { running: true, fps: 0, frame: null } };
+    none.capture = { ok: true, value: { running: true, color_mode: "sdr", hdr_white_nits: null, fps: 0, frame: null } };
     expect(statusOf(none, "capture")).toBe("fail");
   });
 
@@ -97,7 +97,7 @@ describe("diagnostics checks", () => {
     const input = healthy();
     input.capture = {
       ok: true,
-      value: { running: true, fps: 60, frame: { seq: 1, width: 3440, height: 1440 } },
+      value: { running: true, color_mode: "sdr", hdr_white_nits: null, fps: 60, frame: { seq: 1, width: 3440, height: 1440 } },
     };
     expect(statusOf(input, "aspect")).toBe("fail");
     expect(statusOf(input, "frame-size")).toBe("warn");
