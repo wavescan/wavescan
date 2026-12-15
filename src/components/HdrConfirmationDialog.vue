@@ -40,11 +40,11 @@ onBeforeUnmount(() => resolveHdrConfirmation("cancel"));
         id="hdr-confirm-description"
         class="text-sm"
       >
-        Windows reports HDR on the display containing the game (SDR reference white: {{ pendingHdrWhite }} nits).
+        Windows reports HDR on the display containing the game. Wavescan will use {{ pendingHdrWhite }} nits for normalization.
         Is that correct? Wavescan can remember your choice on this PC.
       </p>
       <p class="text-sm opacity-75">
-        HDR capture is experimental. If OCR misreads text, try manual HDR in Settings.
+        HDR capture is experimental. If OCR misreads text, try a custom reference white in Settings.
         Choosing SDR remembers that mode instead; it does not turn off HDR in Windows or the game.
       </p>
       <div class="modal-action flex-wrap">

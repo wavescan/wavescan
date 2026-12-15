@@ -32,7 +32,7 @@ export function getWindowCandidates(): Promise<WindowCandidate[]> {
   return invoke<WindowCandidate[]>("window_candidates");
 }
 
-export async function startCapture(maxFps: number, colorMode: CaptureColorMode = "sdr", hdrWhiteNits = 200): Promise<GameWindow> {
+export async function startCapture(maxFps: number, colorMode: CaptureColorMode = "sdr", hdrWhiteNits?: number): Promise<GameWindow> {
   const window = await invoke<GameWindow>("start_capture", { maxFps, colorMode, hdrWhiteNits });
   activity.capturesStarted += 1;
   return window;

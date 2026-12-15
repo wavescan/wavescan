@@ -96,6 +96,7 @@ pub trait FrameSource {
     fn start(&mut self, window: &GameWindow, max_fps: u32) -> Result<(), Error>;
 
     /// Starts capture with an explicit color mode. Non-Windows adapters remain SDR-only.
+    /// A white value overrides the system reference in Auto, and is ignored in SDR.
     ///
     /// # Errors
     /// Returns [`Error::Unsupported`] when the requested mode is not supported by this adapter.
@@ -104,7 +105,7 @@ pub trait FrameSource {
         window: &GameWindow,
         max_fps: u32,
         mode: CaptureColorMode,
-        _hdr_white_nits: u32,
+        _hdr_white_nits: Option<u32>,
     ) -> Result<(), Error> {
         if mode != CaptureColorMode::Sdr {
             return Err(Error::Unsupported);

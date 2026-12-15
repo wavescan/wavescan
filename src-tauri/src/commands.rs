@@ -154,7 +154,7 @@ impl AppState {
     ///
     /// [`Error::WindowNotFound`], [`Error::WindowMinimized`], or a capture error.
     pub fn start_capture(&self, max_fps: u32) -> Result<GameWindow, Error> {
-        self.start_capture_with_mode(max_fps, CaptureColorMode::Sdr, 200)
+        self.start_capture_with_mode(max_fps, CaptureColorMode::Sdr, None)
     }
 
     /// Starts a new session with the requested color processing mode.
@@ -165,7 +165,7 @@ impl AppState {
         &self,
         max_fps: u32,
         mode: CaptureColorMode,
-        hdr_white_nits: u32,
+        hdr_white_nits: Option<u32>,
     ) -> Result<GameWindow, Error> {
         let window = self.finder.find_game_window()?;
         if window.minimized {
@@ -179,7 +179,7 @@ impl AppState {
             &window,
             max_fps.clamp(1, 60),
             mode,
-            hdr_white_nits.clamp(80, 400),
+            hdr_white_nits.map(|nits| nits.clamp(80, 400)),
         ) {
             capture.stop();
             return Err(error);
@@ -439,11 +439,7 @@ pub fn start_capture(
     color_mode: Option<CaptureColorMode>,
     hdr_white_nits: Option<u32>,
 ) -> Result<GameWindow, Error> {
-    state.start_capture_with_mode(
-        max_fps,
-        color_mode.unwrap_or_default(),
-        hdr_white_nits.unwrap_or(200),
-    )
+    state.start_capture_with_mode(max_fps, color_mode.unwrap_or_default(), hdr_white_nits)
 }
 
 /// Stops capturing. Safe to call when not capturing.
@@ -710,11 +706,11 @@ mod tests {
     fn fake_capture_adapter_rejects_windows_only_modes() {
         let state = state_with(vec![white_frame()], vec![]);
         assert!(matches!(
-            state.start_capture_with_mode(30, CaptureColorMode::Hdr, 200),
+            state.start_capture_with_mode(30, CaptureColorMode::Hdr, Some(200)),
             Err(Error::Unsupported)
         ));
         assert!(matches!(
-            state.start_capture_with_mode(30, CaptureColorMode::Auto, 200),
+            state.start_capture_with_mode(30, CaptureColorMode::Auto, None),
             Err(Error::Unsupported)
         ));
         assert!(!state.capture_status().running);

@@ -26,7 +26,7 @@ function setup(mode: CaptureColorMode = "auto") {
 
 describe("capture preferences", () => {
   it("defaults to SDR and rejects damaged values", () => {
-    const defaults = { mode: "sdr", whiteNits: 200, confirmedAutoWhite: null };
+    const defaults = { mode: "sdr", whiteNits: 200, autoWhiteSource: "system", confirmedAutoWhite: null };
     expect(parseCapturePreference(null)).toEqual(defaults);
     expect(parseCapturePreference("broken")).toEqual(defaults);
     expect(parseCapturePreference('{"mode":"bad","whiteNits":1000,"confirmedAutoWhite":280}')).toEqual(defaults);
@@ -39,8 +39,26 @@ describe("capture preferences", () => {
     preferences.setMode("hdr");
     preferences.setWhite(350);
     preferences.setWhite(401);
-    expect(createCapturePreferences(storage).current).toEqual({ mode: "hdr", whiteNits: 350, confirmedAutoWhite: null });
+    expect(createCapturePreferences(storage).current).toEqual({ mode: "hdr", whiteNits: 350, autoWhiteSource: "system", confirmedAutoWhite: null });
     preferences.setMode("auto");
+    expect(preferences.current.confirmedAutoWhite).toBeNull();
+  });
+
+  it("loads older preferences with system reference and persists custom calibration", () => {
+    expect(parseCapturePreference('{"mode":"auto","whiteNits":350,"confirmedAutoWhite":280}').autoWhiteSource).toBe("system");
+    const { preferences, storage } = setup();
+    preferences.setWhite(350);
+    preferences.rememberAuto(280);
+    preferences.setAutoWhiteSource("custom");
+    expect(preferences.current.confirmedAutoWhite).toBeNull();
+    preferences.rememberAuto(350);
+    expect(createCapturePreferences(storage).current).toEqual({
+      mode: "auto", whiteNits: 350, autoWhiteSource: "custom", confirmedAutoWhite: 350,
+    });
+    preferences.setWhite(340);
+    expect(preferences.current.confirmedAutoWhite).toBeNull();
+    preferences.rememberAuto(340);
+    preferences.setAutoWhiteSource("system");
     expect(preferences.current.confirmedAutoWhite).toBeNull();
   });
 
@@ -88,6 +106,38 @@ describe("capture start policy", () => {
     expect(preferences.current.mode).toBe("auto");
   });
 
+  it("uses custom normalization without forcing HDR when Auto detects SDR", async () => {
+    const { preferences, deps, detected } = setup();
+    preferences.setWhite(350);
+    preferences.setAutoWhiteSource("custom");
+    detected.color_mode = "sdr";
+    detected.hdr_white_nits = null;
+    await startWithPreference(15, "windows", preferences, deps);
+    expect(deps.start).toHaveBeenCalledWith(15, "auto", 350);
+    expect(deps.confirm).not.toHaveBeenCalled();
+  });
+
+  it("confirms the applied custom reference and remembers it", async () => {
+    const { preferences, deps, detected } = setup();
+    preferences.setWhite(350);
+    preferences.setAutoWhiteSource("custom");
+    detected.hdr_white_nits = 350;
+    await startWithPreference(15, "windows", preferences, deps);
+    expect(deps.start).toHaveBeenCalledWith(15, "auto", 350);
+    expect(deps.confirm).toHaveBeenCalledWith(350);
+    await startWithPreference(15, "windows", preferences, deps);
+    expect(deps.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops if the custom HDR reference was not applied", async () => {
+    const { preferences, deps } = setup();
+    preferences.setWhite(350);
+    preferences.setAutoWhiteSource("custom");
+    await expect(startWithPreference(15, "windows", preferences, deps)).rejects.toThrow("did not apply");
+    expect(deps.stop).toHaveBeenCalledTimes(1);
+    expect(deps.confirm).not.toHaveBeenCalled();
+  });
+
   it("waits for consent, remembers it, and asks again for a different reference white", async () => {
     const { preferences, deps, detected } = setup();
     let decide: (decision: HdrDecision) => void = () => {};
@@ -120,7 +170,7 @@ describe("capture start policy", () => {
     deps.confirm.mockResolvedValue("cancel");
     await expect(startWithPreference(15, "windows", preferences, deps)).rejects.toThrow("cancelled");
     expect(deps.stop).toHaveBeenCalledTimes(1);
-    expect(preferences.current).toEqual({ mode: "auto", whiteNits: 200, confirmedAutoWhite: null });
+    expect(preferences.current).toEqual({ mode: "auto", whiteNits: 200, autoWhiteSource: "system", confirmedAutoWhite: null });
   });
 
   it("fails closed when the resolved HDR metadata is missing", async () => {

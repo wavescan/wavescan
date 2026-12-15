@@ -107,7 +107,20 @@ fn read_white(device_name: &str) -> Result<u32, Error> {
     Err(unavailable("display topology kept changing"))
 }
 
-pub(super) fn resolve(window: WindowId) -> Result<(CaptureColorMode, Option<u32>), Error> {
+fn hdr_reference(
+    custom: Option<u32>,
+    system_white: impl FnOnce() -> Result<u32, Error>,
+) -> Result<u32, Error> {
+    match custom {
+        Some(nits) => Ok(nits.clamp(80, 400)),
+        None => system_white(),
+    }
+}
+
+pub(super) fn resolve(
+    window: WindowId,
+    custom_white: Option<u32>,
+) -> Result<(CaptureColorMode, Option<u32>), Error> {
     // SAFETY: HWND is a window identifier from our window finder; no monitor means failure.
     let monitor = unsafe { MonitorFromWindow(hwnd_from_id(window), MONITOR_DEFAULTTONULL) };
     if monitor.0.is_null() {
@@ -150,7 +163,9 @@ pub(super) fn resolve(window: WindowId) -> Result<(CaptureColorMode, Option<u32>
                 DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020
                 | DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 => (
                     CaptureColorMode::Hdr,
-                    Some(read_white(&name(&desc.DeviceName))?),
+                    Some(hdr_reference(custom_white, || {
+                        read_white(&name(&desc.DeviceName))
+                    })?),
                 ),
                 _ => return Err(unavailable("unsupported output color space")),
             };
@@ -171,6 +186,17 @@ pub(super) fn resolve(window: WindowId) -> Result<(CaptureColorMode, Option<u32>
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn explicit_reference_does_not_need_system_white() {
+        assert_eq!(
+            hdr_reference(Some(350), || Err(unavailable("test"))).unwrap(),
+            350
+        );
+        assert_eq!(hdr_reference(None, || Ok(280)).unwrap(), 280);
+        assert!(hdr_reference(None, || Err(unavailable("test"))).is_err());
+        assert_eq!(hdr_reference(Some(500), || Ok(280)).unwrap(), 400);
+    }
+
     #[test]
     fn windows_white_units() {
         assert_eq!(white_nits(1000), Some(80));

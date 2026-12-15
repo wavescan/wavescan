@@ -49,7 +49,38 @@ function changeWhite(event: Event) {
         </span>
       </label>
     </fieldset>
-    <template v-if="current.mode === 'hdr'">
+    <fieldset
+      v-if="current.mode === 'auto'"
+      class="flex flex-col gap-2 text-sm"
+    >
+      <legend class="mb-2 font-semibold">
+        HDR reference white
+      </legend>
+      <label class="flex items-center gap-2">
+        <input
+          type="radio"
+          name="auto-hdr-white"
+          class="radio radio-sm radio-primary"
+          :checked="current.autoWhiteSource === 'system'"
+          @change="capturePreferences.setAutoWhiteSource('system')"
+        >
+        Use Windows reference white (default)
+      </label>
+      <label class="flex items-center gap-2">
+        <input
+          type="radio"
+          name="auto-hdr-white"
+          class="radio radio-sm radio-primary"
+          :checked="current.autoWhiteSource === 'custom'"
+          @change="capturePreferences.setAutoWhiteSource('custom')"
+        >
+        Use custom reference white
+      </label>
+      <p class="text-xs opacity-75">
+        HDR and SDR are still detected automatically. The custom value applies only when HDR is detected.
+      </p>
+    </fieldset>
+    <template v-if="current.mode === 'hdr' || (current.mode === 'auto' && current.autoWhiteSource === 'custom')">
       <label class="flex flex-wrap items-center gap-3 text-sm">
         HDR reference white (nits)
         <input
@@ -72,7 +103,7 @@ function changeWhite(event: Event) {
         {{ current.confirmedAutoWhite === null
           ? "HDR will need confirmation before the first scan."
           : `HDR confirmed at ${current.confirmedAutoWhite} nits. A changed reference white will need confirmation again.` }}
-        Automatic reference white may still need manual calibration. Restart capture if the game moves to another display or HDR changes.
+        Windows reference white may still need custom calibration. Restart capture if the game moves to another display or HDR changes.
       </p>
       <button
         v-if="current.confirmedAutoWhite !== null"

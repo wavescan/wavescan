@@ -8,6 +8,7 @@ export const DEFAULT_HDR_WHITE = 200;
 export interface CapturePreference {
   mode: CaptureColorMode;
   whiteNits: number;
+  autoWhiteSource: "system" | "custom";
   /** Consent at this reference white, not a monitor identity or calibration. */
   confirmedAutoWhite: number | null;
 }
@@ -23,10 +24,13 @@ export function parseCapturePreference(text: string | null): CapturePreference {
     return {
       mode,
       whiteNits: validWhite(saved?.whiteNits) ? saved.whiteNits : DEFAULT_HDR_WHITE,
-      confirmedAutoWhite: mode === "auto" && validWhite(saved?.confirmedAutoWhite) ? saved.confirmedAutoWhite : null,
+      autoWhiteSource: saved?.autoWhiteSource === "custom" && validWhite(saved.whiteNits) ? "custom" : "system",
+      confirmedAutoWhite: mode === "auto" && validWhite(saved?.confirmedAutoWhite) &&
+        (saved.autoWhiteSource !== "custom" || saved.confirmedAutoWhite === saved.whiteNits)
+        ? saved.confirmedAutoWhite : null,
     };
   } catch {
-    return { mode: "sdr", whiteNits: DEFAULT_HDR_WHITE, confirmedAutoWhite: null };
+    return { mode: "sdr", whiteNits: DEFAULT_HDR_WHITE, autoWhiteSource: "system", confirmedAutoWhite: null };
   }
 }
 
@@ -56,8 +60,14 @@ export function createCapturePreferences(storage: KeyValueStorage | null) {
       current.mode = mode;
       save();
     },
+    setAutoWhiteSource(source: CapturePreference["autoWhiteSource"]) {
+      if (current.autoWhiteSource !== source) current.confirmedAutoWhite = null;
+      current.autoWhiteSource = source;
+      save();
+    },
     setWhite(whiteNits: number) {
       if (!validWhite(whiteNits)) return;
+      if (current.whiteNits !== whiteNits && current.autoWhiteSource === "custom") current.confirmedAutoWhite = null;
       current.whiteNits = whiteNits;
       save();
     },

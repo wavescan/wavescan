@@ -241,7 +241,7 @@ impl WgcCapture {
 
 impl FrameSource for WgcCapture {
     fn start(&mut self, window: &GameWindow, max_fps: u32) -> Result<(), Error> {
-        self.start_with_mode(window, max_fps, CaptureColorMode::Sdr, 200)
+        self.start_with_mode(window, max_fps, CaptureColorMode::Sdr, None)
     }
 
     fn start_with_mode(
@@ -249,15 +249,16 @@ impl FrameSource for WgcCapture {
         window: &GameWindow,
         max_fps: u32,
         mode: CaptureColorMode,
-        hdr_white_nits: u32,
+        hdr_white_nits: Option<u32>,
     ) -> Result<(), Error> {
         self.stop();
         let (mode, white) = if mode == CaptureColorMode::Auto {
-            super::display_color::resolve(window.id)?
+            super::display_color::resolve(window.id, hdr_white_nits)?
         } else {
             (
                 mode,
-                (mode == CaptureColorMode::Hdr).then_some(hdr_white_nits.clamp(80, 400)),
+                (mode == CaptureColorMode::Hdr)
+                    .then_some(hdr_white_nits.unwrap_or(200).clamp(80, 400)),
             )
         };
         let options = choose_options(Support::detect(), max_fps);

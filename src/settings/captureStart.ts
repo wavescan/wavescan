@@ -20,18 +20,23 @@ export async function startWithPreference<T>(
   preferences: Preferences,
   deps: CaptureStartDeps<T>,
 ): Promise<T> {
-  const { mode, whiteNits, confirmedAutoWhite } = preferences.current;
+  const { mode, whiteNits, autoWhiteSource, confirmedAutoWhite } = preferences.current;
   if (platform !== "windows" || mode === "sdr") return deps.start(maxFps);
   if (mode === "hdr") return deps.start(maxFps, "hdr", whiteNits);
 
   try {
-    const game = await deps.start(maxFps, "auto");
+    const game = autoWhiteSource === "custom"
+      ? await deps.start(maxFps, "auto", whiteNits)
+      : await deps.start(maxFps, "auto");
     const status = await deps.status();
     if (!status.running) throw new Error("Capture stopped before HDR detection could be confirmed.");
     if (status.color_mode === "sdr") return game;
     const detectedWhite = status.hdr_white_nits;
     if (status.color_mode !== "hdr" || !validWhite(detectedWhite)) {
       throw new Error("Couldn't confirm the detected capture colour. Choose SDR or manual HDR in Settings.");
+    }
+    if (autoWhiteSource === "custom" && detectedWhite !== whiteNits) {
+      throw new Error("Capture did not apply the custom HDR reference white.");
     }
     if (confirmedAutoWhite === detectedWhite) return game;
 

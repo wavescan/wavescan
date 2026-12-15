@@ -129,7 +129,7 @@ Implemented (milestone 3). Each one is listed in `build.rs` and granted in `capa
 | `app_info` | `()` → `AppInfo { name, version, platform }` | |
 | `find_game_window` | `()` → `GameWindow` | Matches window class `UnrealWindow` + title; never opens the game process |
 | `window_candidates` | `()` → `WindowCandidate[]` | Only titles containing "Wuthering" |
-| `start_capture` / `stop_capture` | `{ maxFps, colorMode?, hdrWhiteNits? }` → `GameWindow` / `()` | fps clamped 1–60; omitted color options keep SDR |
+| `start_capture` / `stop_capture` | `{ maxFps, colorMode?, hdrWhiteNits? }` → `GameWindow` / `()` | fps clamped 1–60; omitted color options keep SDR; Auto uses Windows reference white unless an explicit value is supplied |
 | `capture_status` | `()` → `CaptureStatus { running, color_mode, hdr_white_nits, fps, frame }` | Actual mode and reference white are null while stopped; see [ADR 0039](adr/0039-windows-hdr-capture-normalization.md) |
 | `capture_preview` | `{ maxWidth }` → raw bytes `[w u32][h u32][RGBA]` | Downscaled, **User ID masked in Rust** |
 | `ocr_region` | `{ region: FracRect }` → `OcrResult { lines, elapsed_ms, width, height }` | Crops via `crop_outside_user_id`; runs on a blocking worker thread |
