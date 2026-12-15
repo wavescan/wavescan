@@ -23,7 +23,7 @@ The capture layer should support HDR without teaching the scanner, OCR engines, 
 - Manual HDR accepts an explicit reference-white value, clamped to the supported 80–400 nit range.
 - macOS and other non-Windows adapters remain SDR-only. Explicit HDR or automatic mode requests return `Unsupported`.
 - No Windows display settings are changed. Capture remains window-only, in-memory, and subject to the existing User ID masking rules.
-- This contribution adds the Rust/IPC backend only. The user-facing selector, first-run confirmation for automatic HDR, and remembered preference are a separate UI change. Until then, existing UI calls continue to use SDR defaults.
+- Settings → Scanning exposes SDR (default), Automatic (Windows), and manual HDR (80–400 nits) only on Windows. The preference is local to this PC. Watch, Auto scan and Diagnostics share the same capture-start policy. Auto resolves the display on every capture start, and the UI confirms a detected HDR reference white before any OCR or game input. A confirmed value is remembered; a changed value asks again. Rejecting HDR selects and remembers SDR, restarts capture in SDR, and never changes Windows settings. Cancelling stops the capture without changing the saved preference.
 
 ## Consequences
 
@@ -39,7 +39,7 @@ The capture layer should support HDR without teaching the scanner, OCR engines, 
 - Preserve the existing BGRA8 `Frame` contract. Never pass RGBA16F into OCR, IPC, or saved data.
 - Test half-float decoding, invalid values, channel order, dimensions, reference-white scaling, and tone-map behaviour without HDR hardware.
 - Verify the Windows build and real HDR output on hardware. Windows SDR reference white is not the monitor's peak luminance.
-- A follow-up UI must ask the user to confirm the first automatically detected HDR result, remember that choice locally, and retain manual HDR and SDR overrides.
+- The remembered reference white is consent, not proof of correct OCR calibration or a unique display identity. Users can reset confirmation or choose manual HDR or SDR. Stop and restart capture after moving the game between displays or changing HDR. Live changes during an active capture are not detected by this implementation.
 
 ## Related
 

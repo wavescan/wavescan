@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import PlayerNameField from "@/components/PlayerNameField.vue";
 import ThemePicker from "@/components/ThemePicker.vue";
+import CaptureColorSettings from "@/components/CaptureColorSettings.vue";
+import type { AppInfo } from "@/ipc/types";
+
+defineProps<{ info: AppInfo | null }>();
 
 // Settings: how Wavescan looks (ADR 0036) and your in-game name (ADR 0030). Both stay on
 // this PC. The name field is also on the Scan screen, where it's needed before a scan.
@@ -40,6 +44,12 @@ import ThemePicker from "@/components/ThemePicker.vue";
       </h2>
       <div class="rounded-box bg-base-100 p-4">
         <PlayerNameField />
+      </div>
+      <div
+        v-if="info?.platform === 'windows'"
+        class="rounded-box bg-base-100 p-4"
+      >
+        <CaptureColorSettings />
       </div>
     </section>
   </div>

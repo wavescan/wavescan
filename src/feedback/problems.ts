@@ -75,7 +75,7 @@ export function problemForError(kind: string | null, message: string, platform: 
       return {
         title: "Couldn't capture the game",
         cause: "Wavescan couldn't get pictures of the game window.",
-        steps: ["Make sure the game isn't minimised", "Turn HDR off in the game", "Try again, then run Diagnostics"],
+        steps: ["Make sure the game isn't minimised", "For SDR capture, turn HDR off in the game; on Windows, check the capture colour in Settings", "Try again, then run Diagnostics"],
         tone: "error",
         reportable: true,
       };

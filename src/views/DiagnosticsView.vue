@@ -13,9 +13,9 @@ import {
   getWindowCandidates,
   ocrRegion,
   sampleRegions,
-  startCapture,
   stopCapture,
 } from "@/ipc/commands";
+import { startConfiguredCapture } from "@/settings/captureStart";
 import { readEchoRegions, readEngineName } from "@/ocr/appReader";
 import type { AppInfo } from "@/ipc/types";
 import type { GameDataInfo } from "@/data/scannerData";
@@ -24,6 +24,7 @@ import { decodePreview, type DecodedPreview } from "@/diagnostics/preview";
 import { INPUT_TEST_TARGETS, OCR_TEST_REGIONS } from "@/diagnostics/regions";
 import { CONFIRMATION_PHRASE, runInputTest } from "@/diagnostics/inputTest";
 import { readEchoForDiagnostics } from "@/diagnostics/echoRead";
+import { navigation } from "@/ui/navigation";
 import {
   buildReport,
   formatReport,
@@ -113,7 +114,9 @@ function publish(input: DiagnosticsInput) {
 }
 
 async function run() {
+  if (running.value || inputRunning.value) return;
   running.value = true;
+  navigation.busy = true;
   copied.value = false;
   const input: DiagnosticsInput = {
     app: props.info,
@@ -134,7 +137,7 @@ async function run() {
 
     if (input.window.ok) {
       step.value = "Capturing the game for a couple of seconds…";
-      const started = await attempt(() => startCapture(DIAGNOSTIC_FPS));
+      const started = await attempt(() => startConfiguredCapture(DIAGNOSTIC_FPS, props.info?.platform ?? null));
       if (started.ok) {
         await sleep(WARMUP_MS);
         input.capture = await attempt(getCaptureStatus);
@@ -167,18 +170,20 @@ async function run() {
     publish(input);
     step.value = "";
     running.value = false;
+    navigation.busy = false;
   }
 }
 
 const PANEL = OCR_TEST_REGIONS.find((r) => r.id === "echo-panel")?.region;
 
 async function runClickTest() {
-  if (!lastInput || !PANEL) return;
+  if (!lastInput || !PANEL || running.value || inputRunning.value) return;
   const panel = PANEL;
   inputRunning.value = true;
+  navigation.busy = true;
   copied.value = false;
   try {
-    const started = await attempt(() => startCapture(DIAGNOSTIC_FPS));
+    const started = await attempt(() => startConfiguredCapture(DIAGNOSTIC_FPS, props.info?.platform ?? null));
     const result = started.ok
       ? await runInputTest(
           {
@@ -199,6 +204,7 @@ async function runClickTest() {
     await attempt(stopCapture);
     confirmation.value = "";
     inputRunning.value = false;
+    navigation.busy = false;
   }
 }
 
@@ -250,7 +256,7 @@ const mark: Record<Check["status"], string> = {
       <div class="flex items-center gap-3">
         <button
           class="btn btn-primary"
-          :disabled="running"
+          :disabled="running || inputRunning"
           @click="run"
         >
           {{ running ? "Running…" : "Run" }}
