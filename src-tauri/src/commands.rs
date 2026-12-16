@@ -23,8 +23,8 @@ use crate::platform::Platform;
 use crate::regions::{self, RegionRead, RegionText};
 use crate::safety::{self, AbortReason, AutoMode, AutoModeState};
 use crate::traits::{
-    CaptureColorMode, FrameSource, GameWindow, InputDriver, OcrEngine, OcrLine, WindowCandidate,
-    WindowFinder, MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS,
+    CaptureColorMode, FrameSource, GameWindow, InputDriver, MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS,
+    OcrEngine, OcrLine, WindowCandidate, WindowFinder,
 };
 
 /// Basic facts about the running app. Mirrored in `src/ipc/types.ts` as `AppInfo`.

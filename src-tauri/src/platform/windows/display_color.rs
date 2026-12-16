@@ -96,12 +96,11 @@ fn read_white(device_name: &str) -> Result<u32, Error> {
             if unsafe { DisplayConfigGetDeviceInfo(&raw mut white.header) } != 0 {
                 return Err(unavailable("Windows SDR white unavailable"));
             }
-            let n = white_nits(white.SDRWhiteLevel)
-                .ok_or_else(|| {
-                    unavailable(&format!(
-                        "Windows SDR white outside {MIN_HDR_WHITE_NITS}–{MAX_HDR_WHITE_NITS} nits"
-                    ))
-                })?;
+            let n = white_nits(white.SDRWhiteLevel).ok_or_else(|| {
+                unavailable(&format!(
+                    "Windows SDR white outside {MIN_HDR_WHITE_NITS}–{MAX_HDR_WHITE_NITS} nits"
+                ))
+            })?;
             if found.is_some_and(|prev| prev != n) {
                 return Err(unavailable("cloned displays disagree on SDR white"));
             }
