@@ -29,6 +29,8 @@ export const PSM_SPARSE_TEXT = "11";
 export const SCALE = 3;
 /** Contrast stretch around mid-grey. */
 export const CONTRAST = 1.5;
+/** Gentler preparation for the substat columns; extra contrast can drop rows on HDR-normalized frames. */
+const SUBSTAT_COLUMN_PREPARATION = { scale: 2, contrast: 1 } as const;
 /** Workers reading in parallel. An echo has about 11 crops. */
 export const POOL_SIZE = 3;
 /** The model file name; Tesseract looks for `${langPath}/eng.traineddata.gz`. */
@@ -56,14 +58,14 @@ export interface CropRead {
 }
 
 /**
- * Wuthering Tools' prep: grey, enlarged `SCALE`× with bilinear smoothing, then contrast
- * ×`CONTRAST` around mid-grey. Returns a binary PGM image (a tiny header plus one byte per
+ * Grey, enlarged with bilinear smoothing, then contrast around mid-grey. Defaults match
+ * Wuthering Tools (SCALE and CONTRAST). Returns a binary PGM image (a tiny header plus one byte per
  * pixel), which Tesseract decodes the same way as a PNG without the cost of compressing.
  *
  * Grey is taken before enlarging (Wuthering Tools enlarges first): both steps are linear,
  * so the result is the same up to rounding, and enlarging one channel is 3× less work.
  */
-export function prepareCrop({ width, height, rgba }: Crop): Uint8Array {
+export function prepareCrop({ width, height, rgba }: Crop, scale: number = SCALE, contrast: number = CONTRAST): Uint8Array {
   if (width <= 0 || height <= 0 || rgba.length !== width * height * 4) {
     throw new Error(`invalid crop: ${width}×${height} with ${rgba.length} bytes`);
   }
@@ -72,8 +74,8 @@ export function prepareCrop({ width, height, rgba }: Crop): Uint8Array {
     grey[i] = 0.299 * rgba[i * 4]! + 0.587 * rgba[i * 4 + 1]! + 0.114 * rgba[i * 4 + 2]!;
   }
 
-  const outWidth = width * SCALE;
-  const outHeight = height * SCALE;
+  const outWidth = width * scale;
+  const outHeight = height * scale;
   const header = new TextEncoder().encode(`P5\n${outWidth} ${outHeight}\n255\n`);
   const out = new Uint8Array(header.length + outWidth * outHeight);
   out.set(header);
@@ -85,7 +87,7 @@ export function prepareCrop({ width, height, rgba }: Crop): Uint8Array {
     const second = new Int32Array(outLength);
     const weight = new Float32Array(outLength);
     for (let i = 0; i < outLength; i++) {
-      const pos = Math.min(Math.max((i + 0.5) / SCALE - 0.5, 0), length - 1);
+      const pos = Math.min(Math.max((i + 0.5) / scale - 0.5, 0), length - 1);
       first[i] = Math.floor(pos);
       second[i] = Math.min(first[i]! + 1, length - 1);
       weight[i] = pos - first[i]!;
@@ -106,7 +108,7 @@ export function prepareCrop({ width, height, rgba }: Crop): Uint8Array {
       const fx = xs.weight[x]!;
       const upper = grey[top + x0]! * (1 - fx) + grey[top + x1]! * fx;
       const lower = grey[bottom + x0]! * (1 - fx) + grey[bottom + x1]! * fx;
-      const value = (upper * (1 - fy) + lower * fy - 128) * CONTRAST + 128;
+      const value = (upper * (1 - fy) + lower * fy - 128) * contrast + 128;
       out[o++] = Math.round(Math.min(255, Math.max(0, value)));
     }
   }
@@ -130,16 +132,16 @@ export interface TesseractWorker {
 }
 
 /** Lines from a result, with bounds mapped back to the crop's own pixels (like OS OCR). */
-function toLines(result: Recognized): OcrLine[] {
+function toLines(result: Recognized, scale: number): OcrLine[] {
   return (result.data.blocks ?? [])
     .flatMap((block) => block.paragraphs.flatMap((paragraph) => paragraph.lines))
     .map((line) => ({
       text: line.text.trim(),
       bounds: {
-        x: Math.floor(line.bbox.x0 / SCALE),
-        y: Math.floor(line.bbox.y0 / SCALE),
-        width: Math.ceil((line.bbox.x1 - line.bbox.x0) / SCALE),
-        height: Math.ceil((line.bbox.y1 - line.bbox.y0) / SCALE),
+        x: Math.floor(line.bbox.x0 / scale),
+        y: Math.floor(line.bbox.y0 / scale),
+        width: Math.ceil((line.bbox.x1 - line.bbox.x0) / scale),
+        height: Math.ceil((line.bbox.y1 - line.bbox.y0) / scale),
       },
     }))
     .filter((line) => line.text);
@@ -154,6 +156,8 @@ export interface TesseractReaderOptions {
   sparseRetry?: Readonly<Record<string, (lines: readonly OcrLine[]) => boolean>>;
   /** Region ids that hold only numbers, read with `NUMERIC_WHITELIST` instead of `CHAR_WHITELIST`. */
   numericIds?: readonly string[];
+  /** Per-region preparation; unspecified crops retain the default scale and contrast. */
+  preparation?: Readonly<Record<string, { readonly scale: number; readonly contrast: number }>>;
 }
 
 /**
@@ -183,7 +187,8 @@ export function createTesseractReader(workers: TesseractWorker[], options: Tesse
   /** Reads one crop. Its time covers the prep and the reading, not waiting for a worker. */
   async function readOne({ id, crop }: CropRead): Promise<RegionText> {
     const prepStarted = performance.now();
-    const image = prepareCrop(crop);
+    const { scale, contrast } = options.preparation?.[id] ?? { scale: SCALE, contrast: CONTRAST };
+    const image = prepareCrop(crop, scale, contrast);
     const prepMs = performance.now() - prepStarted;
     return withWorker(async (worker) => {
       const started = performance.now();
@@ -192,19 +197,19 @@ export function createTesseractReader(workers: TesseractWorker[], options: Tesse
       if (numeric.has(id)) {
         await worker.setParameters({ tessedit_char_whitelist: NUMERIC_WHITELIST });
         try {
-          lines = toLines(await worker.recognize(image, {}, output));
+          lines = toLines(await worker.recognize(image, {}, output), scale);
         } finally {
           await worker.setParameters({ tessedit_char_whitelist: CHAR_WHITELIST });
         }
       } else {
-        lines = toLines(await worker.recognize(image, {}, output));
+        lines = toLines(await worker.recognize(image, {}, output), scale);
       }
       const usable = sparseRetry[id];
       if (usable && !usable(lines)) {
         await worker.setParameters({ tessedit_pageseg_mode: PSM_SPARSE_TEXT });
         let retry: OcrLine[];
         try {
-          retry = toLines(await worker.recognize(image, {}, output));
+          retry = toLines(await worker.recognize(image, {}, output), scale);
         } finally {
           await worker.setParameters({ tessedit_pageseg_mode: PSM_SINGLE_BLOCK });
         }
@@ -230,6 +235,10 @@ export function createTesseractReader(workers: TesseractWorker[], options: Tesse
 export const READER_OPTIONS: TesseractReaderOptions = {
   sparseRetry: { name: readsAsEchoName },
   numericIds: ["substatValues"],
+  preparation: {
+    substatLabels: SUBSTAT_COLUMN_PREPARATION,
+    substatValues: SUBSTAT_COLUMN_PREPARATION,
+  },
 };
 
 export type TesseractReader = ReturnType<typeof createTesseractReader>;

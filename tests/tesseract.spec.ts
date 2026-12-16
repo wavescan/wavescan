@@ -185,6 +185,34 @@ describe("createTesseractReader", () => {
     expect(NUMERIC_WHITELIST).toBe("0123456789.%");
   });
 
+  it("uses gentler prep only for substat columns and maps bounds back at the actual scale", async () => {
+    loadBundledScannerData();
+    const seen: { width: number; height: number; value: number; psm: string }[] = [];
+    const log: string[] = [];
+    const worker = fakeWorker(() => [], log);
+    let psm = PSM_SINGLE_BLOCK;
+    const set = worker.setParameters.bind(worker);
+    worker.setParameters = async (params) => {
+      psm = params.tessedit_pageseg_mode ?? psm;
+      await set(params);
+    };
+    worker.recognize = async (image) => {
+      const prepared = parsePgm(image);
+      const scale = prepared.width / crop.width;
+      seen.push({ width: prepared.width, height: prepared.height, value: prepared.pixels[0]!, psm });
+      return { data: { blocks: [{ paragraphs: [{ lines: [{ text: "Soulfrayer",
+        bbox: { x0: 3 * scale, y0: 4 * scale, x1: 90 * scale, y1: 24 * scale } }] }] }] } };
+    };
+    const ids = ["substatValues", "substatLabels", "substatBlock", "substatRow1", "substatRow2",
+      "substatRow3", "substatRow4", "substatRow5", "name", "level", "mainStat", "secondaryStat", "equippedBy", "header"];
+    const results = await createTesseractReader([worker], READER_OPTIONS).read(ids.map((id) => ({ id, crop })));
+    expect(results.map((r) => r.lines[0]!.bounds)).toEqual(ids.map(() => ({ x: 3, y: 4, width: 87, height: 20 })));
+    expect(seen).toEqual(ids.map((id) => id === "substatLabels" || id === "substatValues"
+      ? { width: 200, height: 80, value: 200, psm: PSM_SINGLE_BLOCK }
+      : { width: 300, height: 120, value: 236, psm: PSM_SINGLE_BLOCK }));
+    expect(log).toEqual(["w:whitelist:numeric", "w:whitelist:text"]);
+  });
+
   it("fails the read when a crop can't be read, and keeps working afterwards", async () => {
     let fail = true;
     const worker = fakeWorker(() => ["ok"]);
