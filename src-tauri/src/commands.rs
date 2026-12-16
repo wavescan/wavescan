@@ -24,7 +24,7 @@ use crate::regions::{self, RegionRead, RegionText};
 use crate::safety::{self, AbortReason, AutoMode, AutoModeState};
 use crate::traits::{
     CaptureColorMode, FrameSource, GameWindow, InputDriver, OcrEngine, OcrLine, WindowCandidate,
-    WindowFinder,
+    WindowFinder, MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS,
 };
 
 /// Basic facts about the running app. Mirrored in `src/ipc/types.ts` as `AppInfo`.
@@ -179,7 +179,7 @@ impl AppState {
             &window,
             max_fps.clamp(1, 60),
             mode,
-            hdr_white_nits.map(|nits| nits.clamp(80, 400)),
+            hdr_white_nits.map(|nits| nits.clamp(MIN_HDR_WHITE_NITS, MAX_HDR_WHITE_NITS)),
         ) {
             capture.stop();
             return Err(error);

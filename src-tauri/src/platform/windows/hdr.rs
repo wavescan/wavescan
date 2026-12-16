@@ -5,6 +5,7 @@
 
 use crate::error::Error;
 use crate::frame::Frame;
+use crate::traits::{MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS};
 
 const KNEE: f32 = 0.75;
 
@@ -71,8 +72,11 @@ pub(super) struct HdrCurve {
 }
 
 impl HdrCurve {
+    /// Builds lookup tables for a session's reference white, clamped to the supported range.
     pub(super) fn new(white_nits: u32) -> Self {
-        let white = f32::from(u16::try_from(white_nits.clamp(80, 400)).unwrap_or(200)) / 80.0;
+        let white = f32::from(
+            u16::try_from(white_nits.clamp(MIN_HDR_WHITE_NITS, MAX_HDR_WHITE_NITS)).unwrap_or(200),
+        ) / 80.0;
         Self {
             scaled: (0..=u16::MAX)
                 .map(|bits| linear_value(bits).min(125.0) / white)

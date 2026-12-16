@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { CaptureColorMode } from "@/ipc/types";
-import { capturePreferences } from "@/settings/captureColor";
+import { capturePreferences, MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS } from "@/settings/captureColor";
 
 const current = capturePreferences.current;
 const modes: { value: CaptureColorMode; label: string }[] = [
@@ -107,8 +107,8 @@ function changeWhite(event: Event) {
           <input
             type="number"
             class="input input-sm w-20 tabular-nums"
-            min="80"
-            max="400"
+            :min="MIN_HDR_WHITE_NITS"
+            :max="MAX_HDR_WHITE_NITS"
             step="1"
             aria-describedby="custom-white-detail"
             :value="current.whiteNits"
@@ -129,7 +129,7 @@ function changeWhite(event: Event) {
         id="custom-white-detail"
         class="text-xs opacity-75"
       >
-        80–400 nits: normalization, not peak brightness. If OCR misreads text, adjust and rerun Diagnostics.
+        {{ MIN_HDR_WHITE_NITS }}–{{ MAX_HDR_WHITE_NITS }} nits: normalization, not peak brightness. If OCR misreads text, adjust and rerun Diagnostics.
       </p>
       <p
         v-else

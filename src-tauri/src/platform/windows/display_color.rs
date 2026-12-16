@@ -20,7 +20,7 @@ use windows::core::Interface;
 
 use super::hwnd_from_id;
 use crate::Error;
-use crate::traits::{CaptureColorMode, WindowId};
+use crate::traits::{CaptureColorMode, MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS, WindowId};
 
 fn unavailable(reason: &str) -> Error {
     Error::CaptureFailed(format!(
@@ -32,7 +32,7 @@ fn white_nits(raw: u32) -> Option<u32> {
     // Windows 1000 = 80 nits. Round to the integer supported by the session curve.
     // Fail explicitly for values outside the existing calibrated range.
     let n = (u64::from(raw) * 80 + 500) / 1000;
-    (80..=400)
+    (u64::from(MIN_HDR_WHITE_NITS)..=u64::from(MAX_HDR_WHITE_NITS))
         .contains(&n)
         .then(|| u32::try_from(n).ok())
         .flatten()
@@ -42,6 +42,7 @@ fn name(buf: &[u16]) -> String {
     String::from_utf16_lossy(&buf[..buf.iter().position(|&x| x == 0).unwrap_or(buf.len())])
 }
 
+/// Reads Windows SDR reference white for a GDI display name; errors if unavailable or ambiguous.
 fn read_white(device_name: &str) -> Result<u32, Error> {
     for _ in 0..4 {
         let (mut pc, mut mc) = (0_u32, 0_u32);
@@ -96,7 +97,11 @@ fn read_white(device_name: &str) -> Result<u32, Error> {
                 return Err(unavailable("Windows SDR white unavailable"));
             }
             let n = white_nits(white.SDRWhiteLevel)
-                .ok_or_else(|| unavailable("Windows SDR white outside 80–400 nits"))?;
+                .ok_or_else(|| {
+                    unavailable(&format!(
+                        "Windows SDR white outside {MIN_HDR_WHITE_NITS}–{MAX_HDR_WHITE_NITS} nits"
+                    ))
+                })?;
             if found.is_some_and(|prev| prev != n) {
                 return Err(unavailable("cloned displays disagree on SDR white"));
             }
@@ -112,11 +117,12 @@ fn hdr_reference(
     system_white: impl FnOnce() -> Result<u32, Error>,
 ) -> Result<u32, Error> {
     match custom {
-        Some(nits) => Ok(nits.clamp(80, 400)),
+        Some(nits) => Ok(nits.clamp(MIN_HDR_WHITE_NITS, MAX_HDR_WHITE_NITS)),
         None => system_white(),
     }
 }
 
+/// Resolves the window's display color mode and HDR white, or errors with manual fallback guidance.
 pub(super) fn resolve(
     window: WindowId,
     custom_white: Option<u32>,
@@ -186,6 +192,62 @@ pub(super) fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::platform::windows::id_from_hwnd;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_POPUP,
+    };
+    use windows::core::w;
+
+    #[test]
+    fn windows_resolves_a_real_window_or_offers_manual_capture() {
+        // SAFETY: STATIC is a built-in window class, both strings are NUL-terminated,
+        // and no optional handles or creation data are supplied. The window is hidden.
+        let hwnd = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE(0),
+                w!("STATIC"),
+                w!("Wavescan display metadata test"),
+                WS_POPUP,
+                0,
+                0,
+                100,
+                100,
+                None,
+                None,
+                None,
+                None,
+            )
+        }
+        .unwrap();
+        let result = resolve(id_from_hwnd(hwnd), None);
+        // SAFETY: this thread created the window above and destroys it exactly once.
+        unsafe { DestroyWindow(hwnd) }.unwrap();
+
+        match result {
+            Ok((CaptureColorMode::Sdr, None)) => {}
+            Ok((CaptureColorMode::Hdr, Some(nits))) => {
+                assert!((MIN_HDR_WHITE_NITS..=MAX_HDR_WHITE_NITS).contains(&nits));
+            }
+            Err(Error::CaptureFailed(message)) => {
+                assert!(message.contains("Select manual HDR or SDR"));
+            }
+            other => panic!("unexpected display resolution: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn windows_white_lookup_returns_a_reference_or_manual_fallback() {
+        // Exercise the CCD lookup even when resolve selects SDR on the CI runner.
+        // DISPLAY1 is the usual primary GDI device, but headless runners may lack it.
+        match read_white(r"\\.\DISPLAY1") {
+            Ok(nits) => assert!((MIN_HDR_WHITE_NITS..=MAX_HDR_WHITE_NITS).contains(&nits)),
+            Err(Error::CaptureFailed(message)) => {
+                assert!(message.contains("Select manual HDR or SDR"));
+            }
+            other => panic!("unexpected SDR white result: {other:?}"),
+        }
+    }
+
     #[test]
     fn explicit_reference_does_not_need_system_white() {
         assert_eq!(

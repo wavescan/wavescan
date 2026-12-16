@@ -1,7 +1,8 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-14
 tags: [capture, windows, hdr, ocr]
+supersedes: [5]
 ---
 
 # 39. Opt-in Windows HDR capture normalized to BGRA8

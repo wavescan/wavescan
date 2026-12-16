@@ -36,7 +36,7 @@ Statuses: `proposed` · `accepted` · `deprecated` · `superseded`.
 | [0002](./0002-tauri-over-electron-and-dotnet.md) | Tauri 2 (Rust + webview) over Electron and .NET | accepted | | platform, distribution |
 | [0003](./0003-rust-adapters-ts-brain-split.md) | Rust = thin OS adapters, TypeScript = scanning brain | accepted | | architecture, ipc |
 | [0004](./0004-native-os-ocr-with-tesseract-fallback.md) | Native OS OCR, tesseract.js as fallback | accepted | 0027 (Windows engine) | ocr, performance |
-| [0005](./0005-window-capture-wgc-and-screencapturekit.md) | Window-only capture via Windows.Graphics.Capture and ScreenCaptureKit | accepted | 0018 (macOS crate choice) | capture, security |
+| [0005](./0005-window-capture-wgc-and-screencapturekit.md) | Window-only capture via Windows.Graphics.Capture and ScreenCaptureKit | accepted | 0018 (macOS crate choice), 0039 (HDR on Windows) | capture, security |
 | [0006](./0006-watch-and-auto-modes-and-fair-play-risk.md) | Watch mode by default, auto mode opt-in, and the Fair Play risk | accepted | 0023 (Windows elevation) | input, security, product |
 | [0007](./0007-shared-scanner-core-package.md) | Share scanning logic with the web app via `@wuthering-tools/scanner-core` | accepted | 0019 (name, data injection) | architecture, reuse |
 | [0008](./0008-scan-json-schema-v1.md) | `WutheringToolsScan` JSON schema v1 | accepted | | schema, interop |
@@ -70,4 +70,4 @@ Statuses: `proposed` · `accepted` · `deprecated` · `superseded`.
 | [0036](./0036-colour-schemes-and-bundled-title-fonts.md) | Three colour schemes from Wuthering Waves, a theme picker, and bundled title fonts | accepted | | ui, dependencies, privacy |
 | [0037](./0037-other-sites-can-import-the-scan.md) | Other sites can import the scan: Tacet Lab next to Wuthering Tools | accepted | | ui, security, interop |
 | [0038](./0038-discord-link-in-the-sidebar.md) | A link to Wavescan's Discord in the sidebar | accepted | | ui, security, community |
-| [0039](./0039-windows-hdr-capture-normalization.md) | Opt-in Windows HDR capture normalized to BGRA8 | proposed | | capture, windows, hdr, ocr |
+| [0039](./0039-windows-hdr-capture-normalization.md) | Opt-in Windows HDR capture normalized to BGRA8 | accepted | | capture, windows, hdr, ocr |

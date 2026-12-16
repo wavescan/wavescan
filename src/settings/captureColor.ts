@@ -3,6 +3,9 @@ import type { CaptureColorMode } from "@/ipc/types";
 import type { KeyValueStorage } from "@/review/scanStore";
 
 export const CAPTURE_COLOR_KEY = "wavescan.captureColor.v1";
+// Keep these in sync with the capture limits in src-tauri/src/traits.rs.
+export const MIN_HDR_WHITE_NITS = 80;
+export const MAX_HDR_WHITE_NITS = 400;
 export const DEFAULT_HDR_WHITE = 200;
 
 export interface CapturePreference {
@@ -14,7 +17,7 @@ export interface CapturePreference {
 }
 
 export function validWhite(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 80 && value <= 400;
+  return typeof value === "number" && Number.isInteger(value) && value >= MIN_HDR_WHITE_NITS && value <= MAX_HDR_WHITE_NITS;
 }
 
 export function parseCapturePreference(text: string | null): CapturePreference {

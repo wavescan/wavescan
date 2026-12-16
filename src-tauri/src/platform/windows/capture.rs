@@ -26,7 +26,7 @@ use super::window::client_area_in_frame;
 use crate::error::Error;
 use crate::frame::Frame;
 use crate::stats::FpsCounter;
-use crate::traits::{CaptureColorMode, FrameSource, GameWindow, WindowId};
+use crate::traits::{CaptureColorMode, FrameSource, GameWindow, MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS, WindowId};
 
 type HandlerError = Box<dyn std::error::Error + Send + Sync>;
 
@@ -258,7 +258,11 @@ impl FrameSource for WgcCapture {
             (
                 mode,
                 (mode == CaptureColorMode::Hdr)
-                    .then_some(hdr_white_nits.unwrap_or(200).clamp(80, 400)),
+                    .then_some(
+                        hdr_white_nits
+                            .unwrap_or(200)
+                            .clamp(MIN_HDR_WHITE_NITS, MAX_HDR_WHITE_NITS),
+                    ),
             )
         };
         let options = choose_options(Support::detect(), max_fps);
