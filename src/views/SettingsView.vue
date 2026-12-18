@@ -6,8 +6,8 @@ import type { AppInfo } from "@/ipc/types";
 
 defineProps<{ info: AppInfo | null }>();
 
-// Settings: how Wavescan looks (ADR 0036) and your in-game name (ADR 0030). Both stay on
-// this PC. The name field is also on the Scan screen, where it's needed before a scan.
+// Settings cover appearance (ADR 0036), the in-game name (ADR 0030) and Windows capture
+// colour (ADR 0039). Preferences stay on this PC. The name field also appears on the Scan screen.
 </script>
 
 <template>

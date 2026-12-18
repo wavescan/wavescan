@@ -107,7 +107,7 @@ async function start() {
   confirmation.value = ""; // re-armed every scan (ADR 0006)
   scan.value = createAutoScan(
     {
-      startCapture: (fps) => startConfiguredCapture(fps, props.info?.platform ?? null),
+      startCapture: async (fps) => (await startConfiguredCapture(fps, props.info?.platform ?? null)) !== null,
       stopCapture,
       frameSize: async () => {
         const status = await getCaptureStatus();

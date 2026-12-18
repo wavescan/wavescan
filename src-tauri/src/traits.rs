@@ -74,7 +74,7 @@ pub trait WindowFinder {
 /// Lowest supported HDR normalization reference white, in nits.
 pub const MIN_HDR_WHITE_NITS: u32 = 80;
 /// Highest supported HDR normalization reference white, in nits.
-pub const MAX_HDR_WHITE_NITS: u32 = 400;
+pub const MAX_HDR_WHITE_NITS: u32 = 480;
 
 /// Requested capture color processing. HDR is opt-in and currently Windows-only.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

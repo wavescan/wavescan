@@ -13,13 +13,13 @@ interface CaptureStartDeps<T> {
   confirm(whiteNits: number): Promise<HdrDecision>;
 }
 
-/** All callers await this before reading OCR or arming game input. */
+/** Await before OCR or game input. A null result means the user cancelled and capture stopped. */
 export async function startWithPreference<T>(
   maxFps: number,
   platform: AppInfo["platform"] | null,
   preferences: Preferences,
   deps: CaptureStartDeps<T>,
-): Promise<T> {
+): Promise<T | null> {
   const { mode, whiteNits, autoWhiteSource, confirmedAutoWhite } = preferences.current;
   if (platform !== "windows" || mode === "sdr") return deps.start(maxFps);
   if (mode === "hdr") return deps.start(maxFps, "hdr", whiteNits);
@@ -50,7 +50,8 @@ export async function startWithPreference<T>(
       await deps.stop();
       return await deps.start(maxFps);
     }
-    throw new Error("HDR confirmation cancelled. No scan was started.");
+    await deps.stop();
+    return null;
   } catch (error) {
     await deps.stop().catch(() => undefined);
     throw error;

@@ -176,7 +176,7 @@ mod tests {
             bright.convert(0x3c00, 0x3c00, 0x3c00)[0] > dark.convert(0x3c00, 0x3c00, 0x3c00)[0]
         );
         assert_eq!(HdrCurve::new(0).scaled, HdrCurve::new(80).scaled);
-        assert_eq!(HdrCurve::new(999).scaled, HdrCurve::new(400).scaled);
+        assert_eq!(HdrCurve::new(999).scaled, HdrCurve::new(480).scaled);
     }
 
     #[test]

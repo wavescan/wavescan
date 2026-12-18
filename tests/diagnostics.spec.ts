@@ -83,6 +83,18 @@ describe("diagnostics checks", () => {
     expect(statusOf(input, "window")).toBe("warn");
   });
 
+  it("includes the active HDR reference in the capture check and copied report", () => {
+    const input = healthy();
+    if (!input.capture?.ok) throw new Error("Expected a healthy capture");
+    input.capture.value.color_mode = "hdr";
+    input.capture.value.hdr_white_nits = 280;
+    const report = buildReport(input);
+    const detail = "58 frames/second · HDR (280 nits reference white)";
+    expect(report.checks.find((c) => c.id === "capture")).toMatchObject({ status: "pass", detail });
+    expect(formatReport(report)).toContain(detail);
+    expect(formatReport(buildReport(healthy()))).not.toContain("nits reference white");
+  });
+
   it("warns on a low frame rate and fails when no frames arrive", () => {
     const low = healthy();
     low.capture = { ok: true, value: { running: true, color_mode: "sdr", hdr_white_nits: null, fps: 5, frame: { seq: 5, width: 2880, height: 1800 } } };

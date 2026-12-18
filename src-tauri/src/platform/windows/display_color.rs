@@ -30,12 +30,21 @@ fn unavailable(reason: &str) -> Error {
 
 fn white_nits(raw: u32) -> Option<u32> {
     // Windows 1000 = 80 nits. Round to the integer supported by the session curve.
-    // Fail explicitly for values outside the existing calibrated range.
+    // Fail explicitly for values outside the supported range.
     let n = (u64::from(raw) * 80 + 500) / 1000;
     (u64::from(MIN_HDR_WHITE_NITS)..=u64::from(MAX_HDR_WHITE_NITS))
         .contains(&n)
         .then(|| u32::try_from(n).ok())
         .flatten()
+}
+
+fn system_reference(raw: u32) -> Result<u32, Error> {
+    white_nits(raw).ok_or_else(|| {
+        unavailable(&format!(
+            "Windows SDR white outside {MIN_HDR_WHITE_NITS}–{MAX_HDR_WHITE_NITS} nits. \
+             Try a custom reference white in Automatic mode"
+        ))
+    })
 }
 
 fn name(buf: &[u16]) -> String {
@@ -96,11 +105,7 @@ fn read_white(device_name: &str) -> Result<u32, Error> {
             if unsafe { DisplayConfigGetDeviceInfo(&raw mut white.header) } != 0 {
                 return Err(unavailable("Windows SDR white unavailable"));
             }
-            let n = white_nits(white.SDRWhiteLevel).ok_or_else(|| {
-                unavailable(&format!(
-                    "Windows SDR white outside {MIN_HDR_WHITE_NITS}–{MAX_HDR_WHITE_NITS} nits"
-                ))
-            })?;
+            let n = system_reference(white.SDRWhiteLevel)?;
             if found.is_some_and(|prev| prev != n) {
                 return Err(unavailable("cloned displays disagree on SDR white"));
             }
@@ -255,7 +260,7 @@ mod tests {
         );
         assert_eq!(hdr_reference(None, || Ok(280)).unwrap(), 280);
         assert!(hdr_reference(None, || Err(unavailable("test"))).is_err());
-        assert_eq!(hdr_reference(Some(500), || Ok(280)).unwrap(), 400);
+        assert_eq!(hdr_reference(Some(500), || Ok(280)).unwrap(), 480);
     }
 
     #[test]
@@ -264,9 +269,19 @@ mod tests {
         assert_eq!(white_nits(2538), Some(203));
         assert_eq!(white_nits(3500), Some(280));
         assert_eq!(white_nits(5000), Some(400));
+        assert_eq!(white_nits(5125), Some(410));
+        assert_eq!(white_nits(6000), Some(480));
+        assert_eq!(white_nits(6013), None);
         assert_eq!(white_nits(0), None);
         assert_eq!(white_nits(u32::MAX), None);
     }
+
+    #[test]
+    fn unsupported_system_white_suggests_a_custom_reference() {
+        let error = system_reference(6013).unwrap_err();
+        assert!(error.to_string().contains("custom reference white"));
+    }
+
     #[test]
     fn source_name_stops_at_nul() {
         assert_eq!(name(&[65, 66, 0, 67]), "AB");

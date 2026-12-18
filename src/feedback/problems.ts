@@ -172,6 +172,8 @@ export function problemForAutoStop(reason: AutoScanStop, detail: string, echoes:
         tone: "warn",
         reportable: true,
       };
+    case "cancelled":
+      return { title: "Scan cancelled", cause: detail, steps: [], tone: "info", reportable: false };
     case "not-started":
       return {
         title: "Auto scan didn't start",

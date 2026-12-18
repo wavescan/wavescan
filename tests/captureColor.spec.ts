@@ -38,7 +38,7 @@ describe("capture preferences", () => {
     expect(createCapturePreferences(storage).current.confirmedAutoWhite).toBe(280);
     preferences.setMode("hdr");
     preferences.setWhite(350);
-    preferences.setWhite(401);
+    preferences.setWhite(481);
     expect(createCapturePreferences(storage).current).toEqual({ mode: "hdr", whiteNits: 350, autoWhiteSource: "system", confirmedAutoWhite: null });
     preferences.setMode("auto");
     expect(preferences.current.confirmedAutoWhite).toBeNull();
@@ -87,6 +87,25 @@ describe("capture start policy", () => {
     expect(deps.start.mock.calls).toEqual([[15], [15]]);
     expect(deps.status).not.toHaveBeenCalled();
     expect(deps.confirm).not.toHaveBeenCalled();
+  });
+
+  it("accepts the upper end of the Windows range and remembers consent at 480 nits", async () => {
+    const { preferences, deps, detected, storage } = setup();
+    detected.hdr_white_nits = 480;
+    await expect(startWithPreference(15, "windows", preferences, deps)).resolves.toBe("game");
+    expect(deps.confirm).toHaveBeenCalledWith(480);
+    expect(createCapturePreferences(storage).current.confirmedAutoWhite).toBe(480);
+    preferences.setWhite(480);
+    preferences.setWhite(481);
+    expect(createCapturePreferences(storage).current.whiteNits).toBe(480);
+  });
+
+  it("rejects an out-of-range Windows reference before the confirmation prompt", async () => {
+    const { preferences, deps, detected } = setup();
+    detected.hdr_white_nits = 481;
+    await expect(startWithPreference(15, "windows", preferences, deps)).rejects.toThrow("Couldn't confirm");
+    expect(deps.confirm).not.toHaveBeenCalled();
+    expect(deps.stop).toHaveBeenCalledTimes(1);
   });
 
   it("passes manual reference white without asking for confirmation", async () => {
@@ -168,7 +187,8 @@ describe("capture start policy", () => {
   it("stops on cancellation without persisting consent", async () => {
     const { preferences, deps } = setup();
     deps.confirm.mockResolvedValue("cancel");
-    await expect(startWithPreference(15, "windows", preferences, deps)).rejects.toThrow("cancelled");
+    await expect(startWithPreference(15, "windows", preferences, deps)).resolves.toBeNull();
+    expect(deps.start).toHaveBeenCalledTimes(1);
     expect(deps.stop).toHaveBeenCalledTimes(1);
     expect(preferences.current).toEqual({ mode: "auto", whiteNits: 200, autoWhiteSource: "system", confirmedAutoWhite: null });
   });

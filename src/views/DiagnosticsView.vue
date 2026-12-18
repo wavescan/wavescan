@@ -138,6 +138,7 @@ async function run() {
     if (input.window.ok) {
       step.value = "Capturing the game for a couple of seconds…";
       const started = await attempt(() => startConfiguredCapture(DIAGNOSTIC_FPS, props.info?.platform ?? null));
+      if (started.ok && started.value === null) return;
       if (started.ok) {
         await sleep(WARMUP_MS);
         input.capture = await attempt(getCaptureStatus);
@@ -184,6 +185,7 @@ async function runClickTest() {
   copied.value = false;
   try {
     const started = await attempt(() => startConfiguredCapture(DIAGNOSTIC_FPS, props.info?.platform ?? null));
+    if (started.ok && started.value === null) return;
     const result = started.ok
       ? await runInputTest(
           {

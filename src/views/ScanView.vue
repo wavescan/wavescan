@@ -94,7 +94,8 @@ async function start() {
   arrivals.length = 0;
   storeIds.clear();
   try {
-    await startConfiguredCapture(WATCH_FPS, props.info?.platform ?? null);
+    const game = await startConfiguredCapture(WATCH_FPS, props.info?.platform ?? null);
+    if (game === null) return;
     for (let i = 0; i < 20 && frame.width === 0; i++) {
       await refreshFrameSize();
       if (frame.width === 0) await new Promise((r) => setTimeout(r, 100));
