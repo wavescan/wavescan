@@ -1,0 +1,32 @@
+{
+  "echo": "ReminiscenceThrenodianLeviathan",
+  "echoSet": null,
+  "cost": 4,
+  "rank": 5,
+  "level": 25,
+  "stat": "CritRate",
+  "substats": [
+    {
+      "type": "ResonanceLiberationDMGBonus",
+      "value": 8.6
+    },
+    {
+      "type": "ATK_FLAT",
+      "value": 40
+    },
+    {
+      "type": "CritDMG",
+      "value": 15
+    },
+    {
+      "type": "ATK",
+      "value": 8.6
+    },
+    {
+      "type": "CritRate",
+      "value": 7.5
+    }
+  ],
+  "equippedBy": "Chisa",
+  "notes": "Windows game-window capture (Automatic HDR, Windows reference white 280 nits). Same echo as the other two Leviathan captures. Crit. Rate 22%, ATK 150. Set icon unconfirmed."
+}

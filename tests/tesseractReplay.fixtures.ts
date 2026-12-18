@@ -82,6 +82,11 @@ async function readFixture(reader: TesseractReader, fixture: EchoFixture | Other
 }
 
 const fixtures = findEchoFixtures();
+const leviathanFrames = [
+  "1920x1080/leviathan-plus25-sdr",
+  "1920x1080/leviathan-plus25-hdr-280nits",
+  "1920x1080/leviathan-plus25-hdr-350nits",
+];
 const otherScreens = findOtherScreenFixtures();
 const reads = new Map<string, RegionText[]>();
 const allResults: FieldResult[] = [];
@@ -115,6 +120,9 @@ describe("fixture replay: echoes through Tesseract", () => {
 
   it("found the fixtures", () => {
     expect(fixtures.length).toBeGreaterThan(0);
+    // Discovery starts from JSON. Losing a golden would otherwise silently drop a regression case.
+    const names = fixtures.map((fixture) => fixture.name);
+    for (const name of leviathanFrames) expect(names).toContain(name);
   });
 
   for (const fixture of fixtures) {
@@ -125,7 +133,17 @@ describe("fixture replay: echoes through Tesseract", () => {
         setIcon: await samplePng(fixture.image, setIconSearchRegion(fixture.frame), SAMPLE_WIDTH),
         mainStatLabel: await samplePng(fixture.image, mainStatLabelRegion(fixture.frame), SAMPLE_WIDTH),
       };
-      checkEcho(fixture, regions ?? [], samples, allResults);
+      const fields: FieldResult[] = [];
+      checkEcho(fixture, regions ?? [], samples, fields);
+      allResults.push(...fields);
+
+      // At 280 nits the old preprocessing misread two values but flagged both.
+      // The suite-wide accuracy threshold alone would still allow that regression.
+      if (leviathanFrames.includes(fixture.name)) {
+        const substats = fields.filter((field) => field.field.startsWith("substats["));
+        expect(substats).toHaveLength(5);
+        expect(substats.filter((field) => field.outcome !== "correct")).toEqual([]);
+      }
     });
   }
 
