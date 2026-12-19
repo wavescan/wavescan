@@ -50,6 +50,12 @@ One JSON per echo screenshot, using the scan file's keys ([`schema/scan.v1.json`
 - `equippedBy` is the character key, `"Rover"` when the line shows the player's in-game name (the fixtures' account is "Clover": `FIXTURE_PLAYER_NAME` in `tests/support/echoReplay.ts`), or `null` when the panel has no "Equipped by" line. An unflagged wrong `equippedBy` counts as **wrong** even when it's `null`, since `null` means "not equipped".
 - Rarity: gold name = 5, purple = 4, blue = 3, green = 2.
 
+## Windows HDR comparison
+
+The three `1920x1080/leviathan-plus25-*` captures show the same equipped echo in native SDR, Automatic HDR at 280 nits and manual HDR at 350 nits. These are full game-window frames after capture normalization. Replay exercises text recognition on those pixels. It cannot test Windows display detection or the HDR conversion itself.
+
+The 280-nit frame reproduced two flagged substat misreads with the previous preprocessing. The Tesseract replay requires all three fixtures and checks all five substats on each frame. The pink scissors match the Thread of Severed Fate reference icon on all three frames. Each golden checks the set as well as the text.
+
 ## Fixture replay (`npm run test:fixtures`)
 
 Every screenshot that has a golden goes through the app's real pipeline, once per engine that reads echoes:
@@ -81,6 +87,8 @@ Every echo fixture is on Bag → Echoes, so each one must also classify as `bag.
 
 Change a Tesseract setting (`src/ocr/tesseract.ts`) only with a replay run before and after. Measured 2026-10-08: 100% of 272 fields on the 27 fixtures, about 150 ms per crop on an M-series Mac. Measured 2026-11-11, after the substat value column was limited to digits, `.` and `%` (issues #88, #89: a flat "40" read as "AO"): 100% of 340 fields on the 29 fixtures, about 115 ms per crop. Measured 2026-11-25, after a name that doesn't match an echo is read again in sparse-text mode (issue #102: Soulfrayer read as "SO"): 100% of 362 fields on the 31 fixtures, about 124 ms per crop.
 
+Measured 2026-12-18 (PR #121) after switching both substat columns to 2× enlargement with no added contrast. Windows CI scored 395/395 fields across 36 echo fixtures at about 152 ms per crop. With the three Leviathan set icons confirmed, a local Linux replay of the same fixtures scored 398/398 at about 159 ms per crop. Both runs used three workers on different machines.
+
 ## Rules
 
 1. **Mask the User ID before committing** (`npm run fixtures:mask`, above). `.gitignore` only lets PNG and JSON into `fixtures/screens/`, and the replay refuses unmasked images.
@@ -95,6 +103,6 @@ Change a Tesseract setting (`src/ocr/tesseract.ts`) only with a replay run befor
 | Screen | Have | Still needed |
 |---|---|---|
 | Bag → Echoes grid | 16:10: 4 frames of a manual scroll at 2304×1440 (two before/after pairs), plus the echo fixtures' grids. 16:9: 3 frames at 1920×1080 (a stacked echo selected, a half-cut last row, the end of the list with a last row of 2 cards), plus the 1920×1080 echo fixtures' grids (one-row scroll pairs) | 16:9 at 2560×1440 / 3840×2160 · a scroll by the scanner itself |
-| Bag → Echoes | 16:10, Windows: 11 at 2880×1800 (5★ +15/+20/+25, one 4★, cost 1/3/4, wrapped labels, collab and "Reminiscence" names, an equipped echo, a toast over the grid), 1 at 2800×1752 (from a JPEG), two 2★ +0 (one with an HP main stat), a 2★ +5 whose unlocked slot isn't tuned (no substats). 16:9, Windows: 3 at 2560×1440 (a flat "DEF 40" / "ATK 40" on the last row, issues #88 and #89; Soulfrayer, whose model sits behind its name, issue #102), 15 at 1920×1080 (the same Soulfrayer, issue #102; +5/+15/+20/+25, cost 1/3/4, wrapped labels, flat HP, equipped echoes, a "Nightmare:" name whose "Equipped by" line watch mode once read too early), rebuilt from windowed desktop screenshots (see [`docs/screens/echoes.md`](screens/echoes.md)). Not in the repo yet: 2304×1440 | 16:9 at 3840×2160 and fullscreen · macOS · 3★ echoes · +10 echoes |
+| Bag → Echoes | 16:10, Windows: 11 at 2880×1800 (5★ +15/+20/+25, one 4★, cost 1/3/4, wrapped labels, collab and "Reminiscence" names, an equipped echo, a toast over the grid), 1 at 2800×1752 (from a JPEG), two 2★ +0 (one with an HP main stat), a 2★ +5 whose unlocked slot isn't tuned (no substats). 16:9, Windows: 3 at 2560×1440 (a flat "DEF 40" / "ATK 40" on the last row, issues #88 and #89; Soulfrayer, whose model sits behind its name, issue #102), 15 at 1920×1080 (the same Soulfrayer, issue #102; +5/+15/+20/+25, cost 1/3/4, wrapped labels, flat HP, equipped echoes, a "Nightmare:" name whose "Equipped by" line watch mode once read too early), rebuilt from windowed desktop screenshots (see [`docs/screens/echoes.md`](screens/echoes.md)). Three full-size 1920×1080 Windows game-window captures of Leviathan (SDR, HDR 280 and 350 nits). Not in the repo yet: 2304×1440 | 16:9 at 3840×2160 and fullscreen · macOS · 3★ echoes · +10 echoes |
 | Characters (v0.2) | none | see the roadmap checklist |
 | Weapons (v0.3) | none | see the roadmap checklist |
