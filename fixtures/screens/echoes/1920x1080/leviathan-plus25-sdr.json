@@ -1,6 +1,6 @@
 {
   "echo": "ReminiscenceThrenodianLeviathan",
-  "echoSet": null,
+  "echoSet": "ThreadofSeveredFate",
   "cost": 4,
   "rank": 5,
   "level": 25,
@@ -28,5 +28,5 @@
     }
   ],
   "equippedBy": "Chisa",
-  "notes": "Windows game-window capture (native SDR). Same echo as the other two Leviathan captures. Crit. Rate 22%, ATK 150. Set icon unconfirmed."
+  "notes": "Windows game-window capture (native SDR). Same echo as the other two Leviathan captures. Crit. Rate 22%, ATK 150."
 }

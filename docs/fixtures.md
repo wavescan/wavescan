@@ -54,7 +54,7 @@ One JSON per echo screenshot, using the scan file's keys ([`schema/scan.v1.json`
 
 The three `1920x1080/leviathan-plus25-*` captures show the same equipped echo in native SDR, Automatic HDR at 280 nits and manual HDR at 350 nits. These are full game-window frames after capture normalization. Replay exercises text recognition on those pixels. It cannot test Windows display detection or the HDR conversion itself.
 
-The 280-nit frame reproduced two flagged substat misreads with the previous preprocessing. The Tesseract replay requires all three fixtures and checks all five substats on each frame. The set icon is unconfirmed and excluded from scoring.
+The 280-nit frame reproduced two flagged substat misreads with the previous preprocessing. The Tesseract replay requires all three fixtures and checks all five substats on each frame. The pink scissors match the Thread of Severed Fate reference icon on all three frames. Each golden checks the set as well as the text.
 
 ## Fixture replay (`npm run test:fixtures`)
 
@@ -86,6 +86,8 @@ Every echo fixture is on Bag → Echoes, so each one must also classify as `bag.
 `npm run test:fixtures` runs every replay this OS supports. CI runs it on the Windows and macOS runners after `cargo nextest`, so every change is checked against both engines. It isn't part of `npm test` because it takes a minute or so. Both replays refuse a screenshot whose User ID area isn't masked, so an unmasked capture fails `npm run check` and CI.
 
 Change a Tesseract setting (`src/ocr/tesseract.ts`) only with a replay run before and after. Measured 2026-10-08: 100% of 272 fields on the 27 fixtures, about 150 ms per crop on an M-series Mac. Measured 2026-11-11, after the substat value column was limited to digits, `.` and `%` (issues #88, #89: a flat "40" read as "AO"): 100% of 340 fields on the 29 fixtures, about 115 ms per crop. Measured 2026-11-25, after a name that doesn't match an echo is read again in sparse-text mode (issue #102: Soulfrayer read as "SO"): 100% of 362 fields on the 31 fixtures, about 124 ms per crop.
+
+Measured 2026-12-18 (PR #121) after switching both substat columns to 2× enlargement with no added contrast. Windows CI scored 395/395 fields across 36 echo fixtures at about 152 ms per crop. With the three Leviathan set icons confirmed, a local Linux replay of the same fixtures scored 398/398 at about 159 ms per crop. Both runs used three workers on different machines.
 
 ## Rules
 

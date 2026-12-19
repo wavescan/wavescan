@@ -37,8 +37,8 @@ The measuring tool is `tests/tesseractReplay.tesseract.ts` (branch `test/tessera
 ## Decision
 
 - **On Windows, echo text is read by tesseract.js in the webview**, set up like Wuthering Tools (`echoScanner.worker.ts` in the optimizer):
-  - each crop is made grey, contrast ×1.5 around mid-grey, and enlarged 3× with smoothing;
-    **Change under validation (2026-12-16):** only the two substat columns use 2× enlargement and no extra contrast stretch (×1.0). In a controlled HDR-normalized frame experiment in a downstream project, this recovered a missing final substat at the Windows reference white without changing capture or parsing. The other crops, page segmentation and whitelists are unchanged. Upstream fixture replay and masked HDR captures with goldens are required before promotion.
+  - each crop is made grey and enlarged with smoothing. The default is 3× enlargement with contrast ×1.5 around mid-grey.
+    **Changed 2026-12-18 (PR #121):** the substat label and value columns use 2× enlargement with no extra contrast. This recovered the last row on the 280-nit Leviathan capture (9/11 → 11/11 fields correct). The Windows replay scored 395/395. Scoring the three confirmed set icons brought the local replay to 398/398.
   - the same character whitelist, and page segmentation mode 6 ("single block");
   - a small pool of workers (start with 3, like Wuthering Tools);
   - **the `fast` English model** (`tesseract-ocr/tessdata_fast`), for the same accuracy at about 2.5× the speed of `best`;
