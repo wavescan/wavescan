@@ -28,8 +28,8 @@ export const FOCUS_SETTLE_MS = 600;
 export const FIRST_FRAME_TIMEOUT_MS = 2000;
 const FIRST_FRAME_POLL_MS = 100;
 
-/** Why a scan ended: a navigator reason, or "not-started" if it never got as far as clicking. */
-export type AutoScanStop = NavigatorStop | "not-started";
+/** Keep a cancelled capture prompt separate from a failure to start. */
+export type AutoScanStop = NavigatorStop | "cancelled" | "not-started";
 
 export interface AutoScanResult extends NavigatorProgress {
   reason: AutoScanStop;
@@ -39,7 +39,8 @@ export interface AutoScanResult extends NavigatorProgress {
 
 /** What an auto scan needs from the app (the IPC commands in the app, fakes in tests). */
 export interface AutoScanDeps<Echo extends NavigatorEcho> {
-  startCapture(maxFps: number): Promise<unknown>;
+  /** False if the user cancelled the prompt. Capture failures reject. */
+  startCapture(maxFps: number): Promise<boolean>;
   stopCapture(): Promise<unknown>;
   /** Size of the latest captured frame, or null before the first one. */
   frameSize(): Promise<FrameSize | null>;
@@ -120,7 +121,9 @@ export function createAutoScan<Echo extends NavigatorEcho>(
   async function run(): Promise<AutoScanResult> {
     let armed = false;
     try {
-      await deps.startCapture(AUTO_FPS);
+      if (!(await deps.startCapture(AUTO_FPS))) {
+        return { ...EMPTY, reason: "cancelled", detail: "No echoes were scanned." };
+      }
       const frame = await waitForFrame();
       if (!frame) return notStarted("No picture from the game yet. Is it minimised?");
       if (stopRequested) return notStarted("Stopped before the scan started.");

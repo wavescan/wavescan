@@ -24,7 +24,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     answer: [
       "The game must be in English.",
       "The window must be 16:9 or 16:10 (for example 1920×1080 or 2560×1600). Ultrawide isn't supported yet.",
-      "HDR must be off in the game's graphics settings.",
+      "For SDR capture, turn HDR off in the game. On Windows, experimental HDR capture is available under Settings → Scanning.",
+      "If automatic HDR misreads text, try manual HDR reference white or SDR, then run Diagnostics.",
       "You need to be on Bag → Echoes with an echo selected.",
     ],
     keywords: "language english hdr ultrawide 21:9 resolution aspect wrong",

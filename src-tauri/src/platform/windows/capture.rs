@@ -20,12 +20,15 @@ use windows_capture::settings::{
 };
 use windows_capture::window::Window;
 
+use super::hdr::{HdrCurve, normalize_hdr};
 use super::hwnd_from_id;
 use super::window::client_area_in_frame;
 use crate::error::Error;
 use crate::frame::Frame;
 use crate::stats::FpsCounter;
-use crate::traits::{FrameSource, GameWindow, WindowId};
+use crate::traits::{
+    CaptureColorMode, FrameSource, GameWindow, MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS, WindowId,
+};
 
 type HandlerError = Box<dyn std::error::Error + Send + Sync>;
 
@@ -54,12 +57,14 @@ impl Shared {
 struct Flags {
     shared: Arc<Shared>,
     window: WindowId,
+    hdr_white_nits: Option<u32>,
 }
 
 /// Receives frames on the capture thread.
 struct Handler {
     shared: Arc<Shared>,
     window: WindowId,
+    hdr_curve: Option<HdrCurve>,
     /// Reused between frames to avoid reallocating when the GPU buffer has row padding.
     scratch: Vec<u8>,
 }
@@ -73,6 +78,7 @@ impl GraphicsCaptureApiHandler for Handler {
             shared: ctx.flags.shared,
             window: ctx.flags.window,
             scratch: Vec::new(),
+            hdr_curve: ctx.flags.hdr_white_nits.map(HdrCurve::new),
         })
     }
 
@@ -96,9 +102,24 @@ impl GraphicsCaptureApiHandler for Handler {
                 _ => frame.buffer()?,
             };
         let (width, height) = (buffer.width(), buffer.height());
-        let pixels = buffer.as_nopadding_buffer(&mut self.scratch).to_vec();
+        let format = buffer.color_format();
+        let pixels = buffer.as_nopadding_buffer(&mut self.scratch);
         let seq = self.shared.seq.fetch_add(1, Ordering::Relaxed) + 1;
-        let frame = Frame::from_bgra(width, height, seq, pixels)?;
+        let frame = match format {
+            ColorFormat::Bgra8 => Frame::from_bgra(width, height, seq, pixels.to_vec())?,
+            ColorFormat::Rgba16F => normalize_hdr(
+                width,
+                height,
+                seq,
+                pixels,
+                self.hdr_curve
+                    .as_ref()
+                    .ok_or_else(|| Error::InvalidFrame("missing HDR curve".into()))?,
+            )?,
+            ColorFormat::Rgba8 => {
+                return Err(Error::InvalidFrame("unexpected capture color format".into()).into());
+            }
+        };
 
         *self
             .shared
@@ -119,6 +140,8 @@ impl GraphicsCaptureApiHandler for Handler {
 pub(super) struct WgcCapture {
     shared: Arc<Shared>,
     control: Option<CaptureControl<Handler, HandlerError>>,
+    mode: CaptureColorMode,
+    hdr_white_nits: Option<u32>,
 }
 
 /// Which optional capture options this Windows build supports.
@@ -191,7 +214,13 @@ fn choose_options(support: Support, max_fps: u32) -> Options {
 }
 
 impl WgcCapture {
-    fn settings(&self, window: &GameWindow, options: Options) -> Settings<Flags, Window> {
+    fn settings(
+        &self,
+        window: &GameWindow,
+        options: Options,
+        mode: CaptureColorMode,
+        hdr_white_nits: Option<u32>,
+    ) -> Settings<Flags, Window> {
         Settings::new(
             Window::from_raw_hwnd(hwnd_from_id(window.id).0),
             options.cursor,
@@ -199,10 +228,14 @@ impl WgcCapture {
             options.secondary_windows,
             options.interval,
             DirtyRegionSettings::Default,
-            ColorFormat::Bgra8,
+            match mode {
+                CaptureColorMode::Sdr | CaptureColorMode::Auto => ColorFormat::Bgra8,
+                CaptureColorMode::Hdr => ColorFormat::Rgba16F,
+            },
             Flags {
                 shared: Arc::clone(&self.shared),
                 window: window.id,
+                hdr_white_nits,
             },
         )
     }
@@ -210,12 +243,44 @@ impl WgcCapture {
 
 impl FrameSource for WgcCapture {
     fn start(&mut self, window: &GameWindow, max_fps: u32) -> Result<(), Error> {
+        self.start_with_mode(window, max_fps, CaptureColorMode::Sdr, None)
+    }
+
+    fn start_with_mode(
+        &mut self,
+        window: &GameWindow,
+        max_fps: u32,
+        mode: CaptureColorMode,
+        hdr_white_nits: Option<u32>,
+    ) -> Result<(), Error> {
         self.stop();
+        let (mode, white) = if mode == CaptureColorMode::Auto {
+            super::display_color::resolve(window.id, hdr_white_nits)?
+        } else {
+            (
+                mode,
+                (mode == CaptureColorMode::Hdr).then_some(
+                    hdr_white_nits
+                        .unwrap_or(200)
+                        .clamp(MIN_HDR_WHITE_NITS, MAX_HDR_WHITE_NITS),
+                ),
+            )
+        };
         let options = choose_options(Support::detect(), max_fps);
-        let control = Handler::start_free_threaded(self.settings(window, options))
+        let control = Handler::start_free_threaded(self.settings(window, options, mode, white))
             .map_err(|e| Error::CaptureFailed(e.to_string()))?;
         self.control = Some(control);
+        self.mode = mode;
+        self.hdr_white_nits = white;
         Ok(())
+    }
+
+    fn color_mode(&self) -> CaptureColorMode {
+        self.mode
+    }
+
+    fn hdr_white_nits(&self) -> Option<u32> {
+        self.hdr_white_nits
     }
 
     fn latest_frame(&self) -> Option<Arc<Frame>> {
@@ -240,6 +305,8 @@ impl FrameSource for WgcCapture {
             let _ = control.stop();
         }
         self.shared.reset();
+        self.mode = CaptureColorMode::Sdr;
+        self.hdr_white_nits = None;
     }
 }
 

@@ -22,7 +22,7 @@ export interface Navigation {
   report: ReportTarget;
   /** How the last auto scan ended (its message), for an auto-mode report. */
   lastAutoResult: string | null;
-  /** True while a scan runs: leaving the Scan screen is blocked. */
+  /** True while a scan or diagnostic capture runs: leaving its screen is blocked. */
   busy: boolean;
 }
 
@@ -34,9 +34,9 @@ export const navigation = reactive<Navigation>({
   busy: false,
 });
 
-/** Shows a screen. Ignored while a scan is running, except to stay on Scan. */
+/** Shows a screen. A running capture operation keeps its current screen. */
 export function go(view: View): void {
-  if (navigation.busy && view !== "scan") return;
+  if (navigation.busy && view !== navigation.view) return;
   navigation.view = view;
 }
 
