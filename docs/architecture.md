@@ -58,7 +58,7 @@ flowchart LR
 
 ## 2. One frame, end to end (watch mode)
 
-1. **`FrameSource`** delivers the game window's client area as BGRA (about 8–60 fps, depending on mode). The cursor isn't captured.
+1. **`FrameSource`** delivers the game window's client area as BGRA (about 8–60 fps, depending on mode). The cursor isn't captured. Windows HDR frames are normalized from scRGB/RGBA16F to BGRA8 inside the WGC adapter before the shared pipeline sees them ([ADR 0039](adr/0039-windows-hdr-capture-normalization.md)).
 2. **Fingerprint** (Rust): tiny luma grids of the panel and stats regions, which are cheap to compare. They're sent to TS with each frame tick.
 3. **`ScanSession`** (TS) runs the existing `stability.ts` gate. It acts only on a *stable and novel* frame: the panel stopped changing and differs from the last one read.
 4. **`classifyScreen`** (`src/session/classifyScreen.ts`) finds which screen this is (v0.1: `bag.echoes`, or `unknown`) from the bag header ("Echoes  2969/3000"), which is read with the echo's regions from the same pinned frame ([ADR 0031](adr/0031-classify-the-screen-from-the-bag-header.md)). An `unknown` frame is counted (`wrongScreen`) and not extracted. Auto mode runs a stricter check, header plus a panel that reads as an echo, **before arming**, so it never clicks on the wrong screen or into a menu.
@@ -106,7 +106,8 @@ Everything OS-specific sits behind four traits in `src-tauri/src/traits.rs`. Tes
 Key types:
 
 - `GameWindow { id, client_rect, scale_factor, focused, minimized }`, always re-queried before an action.
-- `Frame`: BGRA pixels with no row padding, plus a sequence number.
+- `Frame`: BGRA pixels with no row padding, plus a sequence number. Windows HDR is normalized before a `Frame` is created; no downstream component handles RGBA16F.
+- `CaptureColorMode`: SDR (default), manual HDR, or automatic Windows display detection. Non-Windows adapters remain SDR-only.
 - `Key`: a **closed list** (`Escape`, `B`, `C`), so auto mode can never type anything else.
 - Layout coordinates are fractions (`FracPoint`, `FracRect`) of the client area, converted to pixels only at the last moment (`geometry.rs`). Out-of-range fractions are **refused, never clamped**.
 
@@ -128,8 +129,8 @@ Implemented (milestone 3). Each one is listed in `build.rs` and granted in `capa
 | `app_info` | `()` → `AppInfo { name, version, platform }` | |
 | `find_game_window` | `()` → `GameWindow` | Matches window class `UnrealWindow` + title; never opens the game process |
 | `window_candidates` | `()` → `WindowCandidate[]` | Only titles containing "Wuthering" |
-| `start_capture` / `stop_capture` | `{ maxFps }` → `GameWindow` / `()` | fps clamped 1–60 |
-| `capture_status` | `()` → `CaptureStatus { running, fps, frame }` | |
+| `start_capture` / `stop_capture` | `{ maxFps, colorMode?, hdrWhiteNits? }` → `GameWindow` / `()` | fps clamped 1–60; omitted color options keep SDR; Auto uses Windows reference white unless an explicit value is supplied |
+| `capture_status` | `()` → `CaptureStatus { running, color_mode, hdr_white_nits, fps, frame }` | Actual mode and reference white are null while stopped; see [ADR 0039](adr/0039-windows-hdr-capture-normalization.md) |
 | `capture_preview` | `{ maxWidth }` → raw bytes `[w u32][h u32][RGBA]` | Downscaled, **User ID masked in Rust** |
 | `ocr_region` | `{ region: FracRect }` → `OcrResult { lines, elapsed_ms, width, height }` | Crops via `crop_outside_user_id`; runs on a blocking worker thread |
 | `auto_mode_status` | `()` → `AutoModeStatus { state, actions_used, stop_key_active }` | `state`: `"Disarmed"` · `"Armed"` · `{ "Aborted": reason }`. `stop_key_active`: F8 is claimed |
@@ -217,7 +218,7 @@ Game data (echo names, sets, costs, stat tables, characters, weapons) comes from
 | Scan | `views/ScanView.vue`, `views/AutoModePanel.vue` | Watch mode live view (just-read echo, pace, pause, mini window) and auto mode as four steps (risk → permissions → prepare the game → typed confirmation) |
 | Review & export | `views/ReviewView.vue`, `components/EchoCard.vue`, `components/FieldFixer.vue` | Every echo, filters, a "check them now" walk through flagged fields, fixes limited to values the game allows, copy the scan |
 | Diagnostics | `views/DiagnosticsView.vue` | Unchanged ([ADR 0016](adr/0016-diagnostics-screen-and-capture-commands.md)) |
-| Settings | `views/SettingsView.vue` | The colour scheme (`components/ThemePicker.vue`, `settings/theme.ts`) and the in-game name (`components/PlayerNameField.vue`, also on Scan). Both stay on this PC |
+| Settings | `views/SettingsView.vue` | Colour scheme (`components/ThemePicker.vue`, `settings/theme.ts`), in-game name (`components/PlayerNameField.vue`) and optional Windows HDR capture (`components/CaptureColorSettings.vue`, `settings/captureColor.ts`). Choices stay on this PC. `settings/captureStart.ts` gates Watch, Auto and Diagnostics on HDR confirmation ([ADR 0039](adr/0039-windows-hdr-capture-normalization.md)) |
 | Help & feedback | `views/HelpView.vue`, `views/ReportView.vue` | Offline troubleshooting (`help/troubleshooting.ts`), what the app did this session (`feedback/activity.ts`, counted in `ipc/commands.ts`), source at the build's commit, and Report a problem (`feedback/issue.ts`) |
 
 **The scan store** (`review/scanStore.ts`) holds the echoes from both modes, oldest first, plus each echo as first read so fixes can be undone. Fixes are pure functions in `review/fields.ts` that return a new candidate: they raise the field's confidence and add it to `checked`, which `exportScan.ts` honours. `flaggedFields` lists exactly what the export would put in `lowConfidence` (a test keeps the two in step).

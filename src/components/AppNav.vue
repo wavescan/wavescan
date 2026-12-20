@@ -64,7 +64,7 @@ const isCurrent = (view: View) => navigation.view === view || (view === "help" &
       class="relative flex min-h-11 items-center gap-3 rounded-sm px-3 text-left text-sm transition-colors"
       :class="isCurrent(item.view) ? 'bg-base-200 font-semibold' : 'opacity-80 hover:bg-base-200 hover:opacity-100'"
       :aria-current="isCurrent(item.view) ? 'page' : undefined"
-      :disabled="navigation.busy && item.view !== 'scan'"
+      :disabled="navigation.busy && item.view !== navigation.view"
       @click="go(item.view)"
     >
       <span
@@ -84,7 +84,7 @@ const isCurrent = (view: View) => navigation.view === view || (view === "help" &
         class="badge badge-ghost badge-sm"
       >{{ summary.total }}</span>
       <span
-        v-if="item.view === 'scan' && navigation.busy"
+        v-if="item.view === 'scan' && navigation.view === 'scan' && navigation.busy"
         class="badge badge-primary badge-outline badge-sm"
       >live</span>
     </button>

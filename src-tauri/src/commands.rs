@@ -23,7 +23,8 @@ use crate::platform::Platform;
 use crate::regions::{self, RegionRead, RegionText};
 use crate::safety::{self, AbortReason, AutoMode, AutoModeState};
 use crate::traits::{
-    FrameSource, GameWindow, InputDriver, OcrEngine, OcrLine, WindowCandidate, WindowFinder,
+    CaptureColorMode, FrameSource, GameWindow, InputDriver, MAX_HDR_WHITE_NITS, MIN_HDR_WHITE_NITS,
+    OcrEngine, OcrLine, WindowCandidate, WindowFinder,
 };
 
 /// Basic facts about the running app. Mirrored in `src/ipc/types.ts` as `AppInfo`.
@@ -58,6 +59,10 @@ pub struct FrameInfo {
 pub struct CaptureStatus {
     /// True between `start_capture` and `stop_capture`.
     pub running: bool,
+    /// Actual color mode, absent while capture is stopped.
+    pub color_mode: Option<CaptureColorMode>,
+    /// HDR reference white in use, or none for SDR or stopped capture.
+    pub hdr_white_nits: Option<u32>,
     /// Frames received in the last second.
     pub fps: f64,
     /// The latest frame, if any has arrived.
@@ -149,11 +154,36 @@ impl AppState {
     ///
     /// [`Error::WindowNotFound`], [`Error::WindowMinimized`], or a capture error.
     pub fn start_capture(&self, max_fps: u32) -> Result<GameWindow, Error> {
+        self.start_capture_with_mode(max_fps, CaptureColorMode::Sdr, None)
+    }
+
+    /// Starts a new session with the requested color processing mode.
+    ///
+    /// # Errors
+    /// Returns a window or capture error if the requested session cannot start.
+    pub fn start_capture_with_mode(
+        &self,
+        max_fps: u32,
+        mode: CaptureColorMode,
+        hdr_white_nits: Option<u32>,
+    ) -> Result<GameWindow, Error> {
         let window = self.finder.find_game_window()?;
         if window.minimized {
             return Err(Error::WindowMinimized);
         }
-        self.lock_capture().start(&window, max_fps.clamp(1, 60))?;
+        let mut capture = self.lock_capture();
+        self.capturing.store(false, Ordering::SeqCst);
+        *self.pinned.lock().unwrap_or_else(PoisonError::into_inner) =
+            regions::PinnedFrames::default();
+        if let Err(error) = capture.start_with_mode(
+            &window,
+            max_fps.clamp(1, 60),
+            mode,
+            hdr_white_nits.map(|nits| nits.clamp(MIN_HDR_WHITE_NITS, MAX_HDR_WHITE_NITS)),
+        ) {
+            capture.stop();
+            return Err(error);
+        }
         self.capturing.store(true, Ordering::SeqCst);
         Ok(window)
     }
@@ -167,8 +197,15 @@ impl AppState {
     /// See [`capture_status`].
     pub fn capture_status(&self) -> CaptureStatus {
         let capture = self.lock_capture();
+        let running = self.capturing.load(Ordering::SeqCst);
         CaptureStatus {
-            running: self.capturing.load(Ordering::SeqCst),
+            running,
+            color_mode: running.then(|| capture.color_mode()),
+            hdr_white_nits: if running {
+                capture.hdr_white_nits()
+            } else {
+                None
+            },
             fps: capture.fps(),
             frame: capture.latest_frame().map(|f| FrameInfo {
                 seq: f.seq(),
@@ -396,8 +433,13 @@ pub fn window_candidates(state: tauri::State<'_, AppState>) -> Result<Vec<Window
 /// [`Error::WindowNotFound`], [`Error::WindowMinimized`], [`Error::PermissionDenied`] or
 /// [`Error::CaptureFailed`].
 #[tauri::command]
-pub fn start_capture(state: tauri::State<'_, AppState>, max_fps: u32) -> Result<GameWindow, Error> {
-    state.start_capture(max_fps)
+pub fn start_capture(
+    state: tauri::State<'_, AppState>,
+    max_fps: u32,
+    color_mode: Option<CaptureColorMode>,
+    hdr_white_nits: Option<u32>,
+) -> Result<GameWindow, Error> {
+    state.start_capture_with_mode(max_fps, color_mode.unwrap_or_default(), hdr_white_nits)
 }
 
 /// Stops capturing. Safe to call when not capturing.
@@ -645,6 +687,8 @@ mod tests {
         state.start_capture(30).unwrap();
         let status = state.capture_status();
         assert!(status.running);
+        assert_eq!(status.color_mode, Some(CaptureColorMode::Sdr));
+        assert_eq!(status.hdr_white_nits, None);
         assert_eq!(
             status.frame,
             Some(FrameInfo {
@@ -656,6 +700,20 @@ mod tests {
         state.stop_capture();
         assert!(!state.capture_status().running);
         assert_eq!(state.capture_status().frame, None);
+    }
+
+    #[test]
+    fn fake_capture_adapter_rejects_windows_only_modes() {
+        let state = state_with(vec![white_frame()], vec![]);
+        assert!(matches!(
+            state.start_capture_with_mode(30, CaptureColorMode::Hdr, Some(200)),
+            Err(Error::Unsupported)
+        ));
+        assert!(matches!(
+            state.start_capture_with_mode(30, CaptureColorMode::Auto, None),
+            Err(Error::Unsupported)
+        ));
+        assert!(!state.capture_status().running);
     }
 
     #[test]

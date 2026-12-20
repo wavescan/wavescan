@@ -6,9 +6,9 @@ import {
   getCaptureStatus,
   sampleRegions,
   setMiniWindow,
-  startCapture,
   stopCapture,
 } from "@/ipc/commands";
+import { startConfiguredCapture } from "@/settings/captureStart";
 import { readEchoRegions } from "@/ocr/appReader";
 import type { AppInfo } from "@/ipc/types";
 import type { ExtractedEcho } from "@/session/echoExtract";
@@ -36,6 +36,7 @@ const emit = defineEmits<{ mini: [mini: boolean] }>();
 const store = useScanStore();
 const stats = ref<SessionStats>({ scanned: 0, duplicates: 0, errors: 0, wrongScreen: 0, belowMinLevel: 0, screen: null });
 const watching = ref(false);
+const starting = ref(false);
 const paused = ref(false);
 const problem = ref<{ problem: Problem; details: string } | null>(null);
 const session = shallowRef<EchoSession | null>(null);
@@ -52,7 +53,7 @@ let sizeTimer: ReturnType<typeof setInterval> | null = null;
 /** Capture rate while watching; the session samples at ~8/s. */
 const WATCH_FPS = 15;
 
-const busy = computed(() => watching.value || autoRunning.value);
+const busy = computed(() => starting.value || watching.value || autoRunning.value);
 const recentCandidates = computed(() =>
   recent.value.map((id) => store.get(id)).filter((c): c is EchoCandidate => c !== undefined),
 );
@@ -84,12 +85,17 @@ function showError(error: unknown) {
 }
 
 async function start() {
+  if (busy.value) return;
+  starting.value = true;
+  setBusy(true);
+  frame = { width: 0, height: 0 };
   problem.value = null;
   recent.value = [];
   arrivals.length = 0;
   storeIds.clear();
   try {
-    await startCapture(WATCH_FPS);
+    const game = await startConfiguredCapture(WATCH_FPS, props.info?.platform ?? null);
+    if (game === null) return;
     for (let i = 0; i < 20 && frame.width === 0; i++) {
       await refreshFrameSize();
       if (frame.width === 0) await new Promise((r) => setTimeout(r, 100));
@@ -123,6 +129,9 @@ async function start() {
   } catch (error) {
     showError(error);
     await stopCapture().catch(() => undefined);
+  } finally {
+    starting.value = false;
+    setBusy(watching.value || autoRunning.value);
   }
 }
 
@@ -299,10 +308,10 @@ onBeforeUnmount(() => void stop());
             <button
               type="button"
               class="btn btn-primary"
-              :disabled="autoRunning"
+              :disabled="busy"
               @click="start"
             >
-              Start watching
+              {{ starting ? "Starting…" : "Start watching" }}
             </button>
           </template>
           <template v-else>
