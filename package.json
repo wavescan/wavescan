@@ -25,35 +25,35 @@
     "fixtures:mask": "cargo run --quiet --manifest-path src-tauri/Cargo.toml --example fixtures -- mask"
   },
   "dependencies": {
-    "@fontsource/chakra-petch": "5.3.0",
-    "@fontsource/cormorant-garamond": "5.3.0",
-    "@fontsource/saira-semi-condensed": "5.3.0",
+    "@fontsource/chakra-petch": "5.3.1",
+    "@fontsource/cormorant-garamond": "5.3.1",
+    "@fontsource/saira-semi-condensed": "5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-process": "2.4.0",
     "@tauri-apps/plugin-updater": "2.14.1",
     "@wutheringtools/scanner-core": "0.4.0",
     "tesseract.js": "7.0.0",
-    "vue": "^3.5.47"
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
-    "@tauri-apps/cli": "^2.13.0",
-    "@types/node": "^24.19.4",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vue/tsconfig": "^0.9.1",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "daisyui": "^5.8.3",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-vue": "^10.13.0",
     "globals": "^17.15.0",
     "sharp": "0.35.6",
     "tailwindcss": "^4.3.3",
     "typescript": "~5.9.3",
-    "typescript-eslint": "^8.74.0",
-    "vite": "^8.4.1",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.3"
   }
 }
