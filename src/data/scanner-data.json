@@ -1,7 +1,7 @@
 {
  "format": "WutheringToolsScannerData",
  "version": 1,
- "hash": "a05d769f4e46f3c65a505d278a96b7fc0ec888dddbe41f82125d5051d14fc299",
+ "hash": "acf98d03727207a0d4bcd87c6089e6ad7b6008e58aaf4075cc5371d309a4e572",
  "data": {
   "echoes": {
    "AbyssalGladius": {
@@ -116,6 +116,24 @@
     ],
     "icon": "https://static.nanoka.cc/assets/ww/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31104_UI.webp"
    },
+   "BoomieZoomie": {
+    "key": "BoomieZoomie",
+    "name": "Boomie Zoomie",
+    "class": "Common",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31112_UI.webp"
+   },
+   "BoomieZoomieFractured": {
+    "key": "BoomieZoomieFractured",
+    "name": "Boomie Zoomie: Fractured",
+    "class": "Common",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31113_UI.webp"
+   },
    "CalamityEffigy": {
     "key": "CalamityEffigy",
     "name": "Calamity Effigy",
@@ -157,6 +175,15 @@
      "SierraGale"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/Carapace.webp"
+   },
+   "Ceto": {
+    "key": "Ceto",
+    "name": "Ceto",
+    "class": "Overlord",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_34034_UI.webp"
    },
    "ChasmGuardian": {
     "key": "ChasmGuardian",
@@ -289,6 +316,15 @@
      "CelestialLight"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/CyanFeatheredHeron.webp"
+   },
+   "DeepDigger": {
+    "key": "DeepDigger",
+    "name": "Deep Digger",
+    "class": "Common",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31106_UI.webp"
    },
    "DevoteesFlesh": {
     "key": "DevoteesFlesh",
@@ -797,6 +833,24 @@
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/Hyvatia.webp"
    },
+   "IbarV2Blast": {
+    "key": "IbarV2Blast",
+    "name": "Ibar V2: Blast",
+    "class": "Elite",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32080_UI.webp"
+   },
+   "IbarV2Laser": {
+    "key": "IbarV2Laser",
+    "name": "Ibar V2: Laser",
+    "class": "Elite",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32079_UI.webp"
+   },
    "IceglintDancer": {
     "key": "IceglintDancer",
     "name": "Iceglint Dancer",
@@ -836,6 +890,24 @@
      "ReelofSplicedMemories"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/Ironhoof.webp"
+   },
+   "IronRoar": {
+    "key": "IronRoar",
+    "name": "Iron Roar",
+    "class": "Elite",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32077_UI.webp"
+   },
+   "IronRoarFractured": {
+    "key": "IronRoarFractured",
+    "name": "Iron Roar: Fractured",
+    "class": "Elite",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32078_UI.webp"
    },
    "JadeNetherSerpent": {
     "key": "JadeNetherSerpent",
@@ -1052,6 +1124,24 @@
      "ReelofSplicedMemories"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/MiningReindeer.webp"
+   },
+   "MirabelleMbd01": {
+    "key": "MirabelleMbd01",
+    "name": "Mirabelle MBD-01",
+    "class": "Common",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31107_UI.webp"
+   },
+   "MirabelleMbd01Fractured": {
+    "key": "MirabelleMbd01Fractured",
+    "name": "Mirabelle MBD-01: Fractured",
+    "class": "Common",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31114_UI.webp"
    },
    "MourningAix": {
     "key": "MourningAix",
@@ -1755,6 +1845,15 @@
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/PilgrimsShell.webp"
    },
+   "Polemos": {
+    "key": "Polemos",
+    "name": "Polemos",
+    "class": "Overlord",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_34035_UI.webp"
+   },
    "PorcelainPicket": {
     "key": "PorcelainPicket",
     "name": "Porcelain Picket",
@@ -1774,6 +1873,24 @@
      "MidnightVeil"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/QuestlessKnight.webp"
+   },
+   "R8DioLdr600": {
+    "key": "R8DioLdr600",
+    "name": "R8-DIO LDR600",
+    "class": "Common",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31110_UI.webp"
+   },
+   "R8DioLdr600Fractured": {
+    "key": "R8DioLdr600Fractured",
+    "name": "R8-DIO LDR600: Fractured",
+    "class": "Common",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31111_UI.webp"
    },
    "RageAgainsttheStatue": {
     "key": "RageAgainsttheStatue",
@@ -1843,6 +1960,15 @@
      "ShadowofShatteredDreams"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/ReminiscenceNightmareAdamSmasher.webp"
+   },
+   "ReminiscenceSatoris": {
+    "key": "ReminiscenceSatoris",
+    "name": "Reminiscence: Satoris",
+    "class": "Calamity",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_34038_UI.webp"
    },
    "ReminiscenceSuhsintheInevitable": {
     "key": "ReminiscenceSuhsintheInevitable",
@@ -1946,6 +2072,24 @@
      "FlamingClawprint"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/Sagittario.webp"
+   },
+   "ScavengingMiner": {
+    "key": "ScavengingMiner",
+    "name": "Scavenging Miner",
+    "class": "Common",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31108_UI.webp"
+   },
+   "ScavengingMinerFractured": {
+    "key": "ScavengingMinerFractured",
+    "name": "Scavenging Miner: Fractured",
+    "class": "Common",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_31109_UI.webp"
    },
    "SentryConstruct": {
     "key": "SentryConstruct",
@@ -2066,6 +2210,15 @@
      "CelestialLight"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/SpectroPrism.webp"
+   },
+   "SpinySaucer": {
+    "key": "SpinySaucer",
+    "name": "Spiny Saucer",
+    "class": "Elite",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32081_UI.webp"
    },
    "StonePicket": {
     "key": "StonePicket",
@@ -2268,6 +2421,51 @@
      "WishesofQuietSnowfall"
     ],
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/WindlashColeoid.webp"
+   },
+   "WreckbornSiren": {
+    "key": "WreckbornSiren",
+    "name": "Wreckborn Siren",
+    "class": "Elite",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32072_UI.webp"
+   },
+   "WreckbornSirenFractured": {
+    "key": "WreckbornSirenFractured",
+    "name": "Wreckborn Siren: Fractured",
+    "class": "Elite",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32073_UI.webp"
+   },
+   "WreckShark": {
+    "key": "WreckShark",
+    "name": "Wreck Shark",
+    "class": "Elite",
+    "sets": [
+     "VowforTomorrow"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32074_UI.webp"
+   },
+   "WreckSharkBlast": {
+    "key": "WreckSharkBlast",
+    "name": "Wreck Shark: Blast",
+    "class": "Elite",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32075_UI.webp"
+   },
+   "WreckSharkSwift": {
+    "key": "WreckSharkSwift",
+    "name": "Wreck Shark: Swift",
+    "class": "Elite",
+    "sets": [
+     "ThornsofAmbition"
+    ],
+    "icon": "https://s3-storage-api.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconMonsterHead/T_IconMonsterHead_32076_UI.webp"
    },
    "YoungRoseshroom": {
     "key": "YoungRoseshroom",
@@ -2724,6 +2922,10 @@
     "name": "Sound of True Name",
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/sets/SoundofTrueName.webp"
    },
+   "ThornsofAmbition": {
+    "name": "Thorns of Ambition",
+    "icon": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriFireA3.webp"
+   },
    "ThreadofSeveredFate": {
     "name": "Thread of Severed Fate",
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/sets/ThreadofSeveredFate.webp"
@@ -2739,6 +2941,10 @@
    "VoidThunder": {
     "name": "Void Thunder",
     "icon": "https://ryanbenson.github.io/wuthering-waves-assets/images/echoes/sets/VoidThunder.webp"
+   },
+   "VowforTomorrow": {
+    "name": "Vow for Tomorrow",
+    "icon": "https://api-v2.encore.moe/resource/Data/Game/Aki/UI/UIResources/Common/Image/IconElementAttri/T_IconElementAttriCureA1.webp"
    },
    "WindwardPilgrimage": {
     "name": "Windward Pilgrimage",
@@ -2984,6 +3190,153 @@
      {
       "key": "InherentSkillBetweentheStarsFusionBurst",
       "name": "Inherent Skill: Between the Stars",
+      "kind": "inherentSkill"
+     },
+     {
+      "key": "StatBonusCritRate1",
+      "name": "Stat Bonus: Crit. Rate+",
+      "kind": "statBonus",
+      "stat": "CritRate",
+      "value": 0.012
+     },
+     {
+      "key": "StatBonusCritRate2",
+      "name": "Stat Bonus: Crit. Rate+",
+      "kind": "statBonus",
+      "stat": "CritRate",
+      "value": 0.012
+     },
+     {
+      "key": "StatBonusCritRate3",
+      "name": "Stat Bonus: Crit. Rate+",
+      "kind": "statBonus",
+      "stat": "CritRate",
+      "value": 0.028
+     },
+     {
+      "key": "StatBonusCritRate4",
+      "name": "Stat Bonus: Crit. Rate+",
+      "kind": "statBonus",
+      "stat": "CritRate",
+      "value": 0.028
+     },
+     {
+      "key": "StatBonusATK1",
+      "name": "Stat Bonus: ATK+",
+      "kind": "statBonus",
+      "stat": "ATK",
+      "value": 0.018
+     },
+     {
+      "key": "StatBonusATK2",
+      "name": "Stat Bonus: ATK+",
+      "kind": "statBonus",
+      "stat": "ATK",
+      "value": 0.018
+     },
+     {
+      "key": "StatBonusATK3",
+      "name": "Stat Bonus: ATK+",
+      "kind": "statBonus",
+      "stat": "ATK",
+      "value": 0.042
+     },
+     {
+      "key": "StatBonusATK4",
+      "name": "Stat Bonus: ATK+",
+      "kind": "statBonus",
+      "stat": "ATK",
+      "value": 0.042
+     }
+    ]
+   },
+   {
+    "key": "Anna",
+    "name": "Anna",
+    "rarity": 5,
+    "weapon": "Rectifier",
+    "element": "Fusion",
+    "levels": {
+     "1": {
+      "hp": 979,
+      "attack": 30,
+      "defense": 98
+     },
+     "20": {
+      "hp": 2546.4769,
+      "attack": 78.033,
+      "defense": 251.419
+     },
+     "40": {
+      "hp": 4849.0849,
+      "attack": 151.095,
+      "defense": 476.4368
+     },
+     "50": {
+      "hp": 6326.7875,
+      "attack": 198.876,
+      "defense": 620.7026
+     },
+     "60": {
+      "hp": 7804.4901,
+      "attack": 246.657,
+      "defense": 764.9684
+     },
+     "70": {
+      "hp": 9282.0948,
+      "attack": 294.438,
+      "defense": 909.2342
+     },
+     "80": {
+      "hp": 10759.7974,
+      "attack": 334.719,
+      "defense": 1053.5098
+     },
+     "90": {
+      "hp": 12237.5,
+      "attack": 375,
+      "defense": 1197.7756
+     },
+     "20+": {
+      "hp": 3198,
+      "attack": 100,
+      "defense": 314
+     },
+     "40+": {
+      "hp": 5502,
+      "attack": 173,
+      "defense": 540
+     },
+     "50+": {
+      "hp": 6979,
+      "attack": 220,
+      "defense": 683
+     },
+     "60+": {
+      "hp": 8457,
+      "attack": 269,
+      "defense": 828
+     },
+     "70+": {
+      "hp": 9935,
+      "attack": 309,
+      "defense": 973
+     },
+     "80+": {
+      "hp": 11412,
+      "attack": 349,
+      "defense": 1117
+     }
+    },
+    "buffs": [
+     {
+      "key": "InherentSkillAbloom",
+      "name": "Inherent Skill: Abloom",
+      "kind": "inherentSkill"
+     },
+     {
+      "key": "InherentSkillFirstEmbrace",
+      "name": "Inherent Skill: First Embrace",
       "kind": "inherentSkill"
      },
      {
@@ -16484,6 +16837,71 @@
     }
    },
    {
+    "key": "NightmaresDesire",
+    "name": "Nightmare's Desire",
+    "type": "Rectifier",
+    "rarity": 5,
+    "mainStat": "CritRate",
+    "levels": {
+     "1": {
+      "attack": 47,
+      "mainStatValue": 0.054
+     },
+     "20": {
+      "attack": 122,
+      "mainStatValue": 0.096
+     },
+     "40": {
+      "attack": 232,
+      "mainStatValue": 0.138
+     },
+     "50": {
+      "attack": 303,
+      "mainStatValue": 0.159
+     },
+     "60": {
+      "attack": 374,
+      "mainStatValue": 0.18
+     },
+     "70": {
+      "attack": 445,
+      "mainStatValue": 0.201
+     },
+     "80": {
+      "attack": 516,
+      "mainStatValue": 0.222
+     },
+     "90": {
+      "attack": 587,
+      "mainStatValue": 0.243
+     },
+     "20+": {
+      "attack": 153,
+      "mainStatValue": 0.096
+     },
+     "40+": {
+      "attack": 264,
+      "mainStatValue": 0.138
+     },
+     "50+": {
+      "attack": 335,
+      "mainStatValue": 0.159
+     },
+     "60+": {
+      "attack": 406,
+      "mainStatValue": 0.18
+     },
+     "70+": {
+      "attack": 476,
+      "mainStatValue": 0.201
+     },
+     "80+": {
+      "attack": 547,
+      "mainStatValue": 0.222
+     }
+    }
+   },
+   {
     "key": "Novaburst",
     "name": "Novaburst",
     "type": "Pistol",
@@ -16610,6 +17028,71 @@
      "80+": {
       "attack": 431,
       "mainStatValue": 0.166
+     }
+    }
+   },
+   {
+    "key": "OldFang",
+    "name": "Old Fang",
+    "type": "Broadblade",
+    "rarity": 4,
+    "mainStat": "CritRate",
+    "levels": {
+     "1": {
+      "attack": 37,
+      "mainStatValue": 0.027
+     },
+     "20": {
+      "attack": 96,
+      "mainStatValue": 0.048
+     },
+     "40": {
+      "attack": 183,
+      "mainStatValue": 0.069
+     },
+     "50": {
+      "attack": 239,
+      "mainStatValue": 0.08
+     },
+     "60": {
+      "attack": 294,
+      "mainStatValue": 0.09
+     },
+     "70": {
+      "attack": 350,
+      "mainStatValue": 0.101
+     },
+     "80": {
+      "attack": 406,
+      "mainStatValue": 0.111
+     },
+     "90": {
+      "attack": 462,
+      "mainStatValue": 0.122
+     },
+     "20+": {
+      "attack": 120,
+      "mainStatValue": 0.048
+     },
+     "40+": {
+      "attack": 207,
+      "mainStatValue": 0.069
+     },
+     "50+": {
+      "attack": 263,
+      "mainStatValue": 0.08
+     },
+     "60+": {
+      "attack": 319,
+      "mainStatValue": 0.09
+     },
+     "70+": {
+      "attack": 375,
+      "mainStatValue": 0.101
+     },
+     "80+": {
+      "attack": 431,
+      "mainStatValue": 0.111
      }
     }
    },
@@ -20355,11 +20838,11 @@
    }
   ]
  },
- "publishedAt": "2026-12-03T15:05:36.788Z",
+ "publishedAt": "2026-12-25T04:02:29.460Z",
  "assets": {
   "file": "scanner-assets.json",
-  "hash": "b87ecccb588b017e361263bd0388abc411bf84cea4dd313b5dafd26daccdb912"
+  "hash": "6b6b0046299b2f6c08f840ed7ea38665612db20aba57b96b97170bdc1472a97c"
  },
  "keyId": "4465e4c3be6d190d",
- "signature": "fBCjmZlSidGvBN5jcpYXSlYNmIeIv6wVzitHtV+eL7hgfF8Je456l5HX0NgJmxUvuTrRBd2cUT4p4EuqyVHapQ=="
+ "signature": "3gZXPNxOyggcYsQVpnU7iFLdWVZcCS90lPbMv+Whhv07jXVEbq4CAyjSIreIYsvgbyjH7S7iMXuXriiC6IJPtw=="
 }
