@@ -66,9 +66,23 @@ You need:
 
 - **Wuthering Waves set to English.** Other languages come later.
 - **A 16:9 or 16:10 game window**, e.g. 1920×1080, 2560×1440, 3840×2160, 1920×1200, 2880×1800. Fullscreen and windowed both work. Ultrawide (21:9) isn't supported yet.
-- **HDR off** in the game while scanning. HDR shifts colours enough to confuse the reader.
+- **HDR off** in the game while scanning, unless you've enabled experimental HDR capture on Windows (see below). On macOS, keep HDR off.
 
 The scanner checks your setup before it starts and tells you exactly what to change if something doesn't fit.
+
+### Experimental HDR capture (Windows)
+
+SDR is still the default. If you play with HDR enabled, open **Settings → Scanning → Capture colour** and choose:
+
+- **SDR (default):** the original capture path. Turn HDR off in the game.
+- **Automatic (Windows):** detects HDR or SDR on the display containing the game each time capture starts. Confirm HDR when asked; Wavescan remembers the choice on this PC. Use the Windows reference white by default, or choose a custom value if text is misread.
+- **HDR (manual):** use HDR capture with a reference white you choose, without automatic display detection.
+
+The reference white (80–480 nits) controls how bright HDR text appears to the reader. Your monitor's peak brightness is a separate value. If Windows reports a value outside this range, choose **Custom** in Automatic mode. This only affects HDR. If text is misread, adjust the reference and run **Diagnostics** again. There is no single recommended value for all monitors.
+
+Cancelling the HDR prompt stops capture and keeps your previous settings.
+
+Stop and restart capture after moving the game to another display or changing HDR settings. If Windows display detection fails, choose SDR (with HDR off in the game) or manual HDR. Wavescan never changes your Windows or game settings. HDR capture is experimental and only available on Windows.
 
 ## Your first scan
 
@@ -186,7 +200,7 @@ This usually means one of these:
 
 - The game isn't in English.
 - The window isn't 16:9 or 16:10.
-- HDR is on.
+- HDR is on while using SDR capture, or the HDR reference white needs adjustment (Windows).
 - You're not on the **Bag → Echoes** screen.
 
 The message tells you which one it is.
@@ -220,7 +234,7 @@ Fix them on the Review screen before exporting. Values the scanner wasn't sure a
 The home screen's **Game setup** list checks the basics (game running, not minimised, screen shape, administrator for auto mode) every few seconds. For the full check, open **Diagnostics** in the sidebar. With the game open on **Bag → Echoes** and an echo selected, Wavescan checks that it can:
 
 - find the game window
-- capture it smoothly
+- capture it smoothly (with the active HDR reference white shown on Windows when using HDR)
 - read the echo text
 - read the selected echo the same way a scan does (it shows what it found, such as "WhiffWhaff +0, 2★, main stat HP")
 - on Windows, tell whether Wavescan is running as administrator, which auto mode needs

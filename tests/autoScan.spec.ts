@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { checkScreenWith, createAutoScan, type AutoScanDeps } from "@/auto/autoScan";
+import { problemForAutoStop } from "@/feedback/problems";
 import type { AutoModeStatus } from "@/ipc/types";
 import { loadBundledScannerData } from "@/data/scannerData";
 import { sabercatPanel } from "./support/echoPanels";
@@ -16,7 +17,10 @@ function setup(overrides: Partial<AutoScanDeps<FakeEcho>> = {}, count = 20) {
   const fake = createFakeGame({ echoes: fakeEchoes(count) });
   const calls: string[] = [];
   const deps: AutoScanDeps<FakeEcho> = {
-    startCapture: async () => calls.push("startCapture"),
+    startCapture: async () => {
+      calls.push("startCapture");
+      return true;
+    },
     stopCapture: async () => calls.push("stopCapture"),
     frameSize: async () => fake.deps.frameSize(),
     checkScreen: async () => "ok",
@@ -69,6 +73,30 @@ describe("auto scan", () => {
     expect(fake.log.clicks).toHaveLength(0);
     expect(calls).not.toContain("disarm"); // never armed
     expect(calls.at(-1)).toBe("stopCapture");
+  });
+
+  it("treats a cancelled capture prompt as a choice before reading or arming", async () => {
+    const { deps, calls, fake } = setup({
+      startCapture: async () => false,
+      frameSize: async () => { throw new Error("unexpected frame read"); },
+    });
+    const { result, started } = await runScan(deps);
+    expect(started).toBeNull();
+    expect(calls).toEqual(["stopCapture"]);
+    expect(fake.log.clicks).toHaveLength(0);
+    expect(result.reason).toBe("cancelled");
+    expect(problemForAutoStop(result.reason, result.detail, result.echoes)).toMatchObject({
+      title: "Scan cancelled", tone: "info", reportable: false,
+    });
+  });
+
+  it("still offers a report for a capture failure", async () => {
+    const { deps } = setup({ startCapture: async () => { throw new Error("capture failed"); } });
+    const { result } = await runScan(deps);
+    expect(result.reason).toBe("not-started");
+    expect(problemForAutoStop(result.reason, result.detail, result.echoes)).toMatchObject({
+      tone: "error", reportable: true,
+    });
   });
 
   it("doesn't arm when the game sends no picture", async () => {

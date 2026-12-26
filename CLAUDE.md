@@ -38,7 +38,7 @@ CI runs all of the above on `windows-latest` and `macos-15`. Nothing merges red.
 
 | Path | Role |
 |---|---|
-| `src-tauri/src/platform/{windows,macos}/` | **Only** place with OS APIs: `window.rs`, `capture.rs`, `ocr.rs`, `input.rs` (+ `macos/app.rs`, `windows/process.rs`: own-process elevation only) |
+| `src-tauri/src/platform/{windows,macos}/` | **Only** place with OS APIs: `window.rs`, `capture.rs`, `ocr.rs`, `input.rs`; Windows HDR metadata and normalization live in `windows/display_color.rs` and `windows/hdr.rs` (+ `macos/app.rs`, `windows/process.rs`: own-process elevation only) |
 | `src-tauri/src/platform/helpers.rs` | OS-independent helpers for the adapters (unit-tested everywhere) |
 | `scripts/macos-probe/` | Type-checks all macOS adapters from Linux (ADR 0018); keep its deps in sync |
 | `src-tauri/src/traits.rs` | `WindowFinder`, `FrameSource`, `OcrEngine`, `InputDriver`: the seams everything is tested through |
@@ -56,7 +56,7 @@ CI runs all of the above on `windows-latest` and `macos-15`. Nothing merges red.
 | `src/session/` | Watch-mode echo session: `echoRegions` (regions + `LEVEL_ROW`, `HEADER_ROW`), `classifyScreen` (which screen, ADR 0031), `echoExtract` (scanner-core parsing), `echoSession` (stability loop, dedupe), `equippedByWatch` (an "Equipped by" line drawn late), `exportScan` (scan v1 JSON) |
 | `src/auto/` | Auto-mode navigator state machine, grid walking |
 | `src/update/` | App updates (ADR 0035): `updater.ts` decides offer / install at launch / required, never during a scan; `version.ts` orders versions; `tauriUpdater.ts` is the only file calling the updater plugin. Releases: Actions → Release |
-| `src/settings/` | User settings kept on this PC: the in-game name for "Equipped by" ([ADR 0030](docs/adr/0030-equipped-by-and-the-in-game-name.md)) and the colour scheme (`theme.ts`, [ADR 0036](docs/adr/0036-colour-schemes-and-bundled-title-fonts.md)). Never exported or reported |
+| `src/settings/` | User settings kept on this PC: the in-game name for "Equipped by" ([ADR 0030](docs/adr/0030-equipped-by-and-the-in-game-name.md)), the colour scheme (`theme.ts`, [ADR 0036](docs/adr/0036-colour-schemes-and-bundled-title-fonts.md)), and Windows capture preferences (`captureColor.ts`, [ADR 0039](docs/adr/0039-windows-hdr-capture-normalization.md)). Never exported or reported. The only exception is that Diagnostics reports the capture mode and HDR reference in use |
 | `src/views/` | Vue UI |
 | `docs/brand/` | The Wavescan mark, and the rules the UI borrows from it (sharp corners, 24° slants, gaps instead of outlines) |
 | `schema/scan.v1.json` | Output contract with the web app ([ADR 0008](docs/adr/0008-scan-json-schema-v1.md)) |

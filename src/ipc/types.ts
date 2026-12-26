@@ -57,8 +57,12 @@ export interface FrameInfo {
   height: number;
 }
 
+export type CaptureColorMode = "sdr" | "hdr" | "auto";
+
 export interface CaptureStatus {
   running: boolean;
+  color_mode: CaptureColorMode | null;
+  hdr_white_nits: number | null;
   fps: number;
   frame: FrameInfo | null;
 }

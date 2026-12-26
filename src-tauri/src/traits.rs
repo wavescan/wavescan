@@ -71,6 +71,24 @@ pub trait WindowFinder {
     }
 }
 
+/// Lowest supported HDR normalization reference white, in nits.
+pub const MIN_HDR_WHITE_NITS: u32 = 80;
+/// Highest supported HDR normalization reference white, in nits.
+pub const MAX_HDR_WHITE_NITS: u32 = 480;
+
+/// Requested capture color processing. HDR is opt-in and currently Windows-only.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptureColorMode {
+    /// Original 8-bit SDR capture. This remains the default.
+    #[default]
+    Sdr,
+    /// Floating-point HDR capture normalized to the usual BGRA frame.
+    Hdr,
+    /// Detect the game window's monitor color space at capture start on Windows.
+    Auto,
+}
+
 /// Captures frames of one window, never the whole screen (ADR 0005).
 pub trait FrameSource {
     /// Starts capturing `window` at up to `max_fps` frames per second. Replaces any capture
@@ -82,7 +100,35 @@ pub trait FrameSource {
     /// Screen Recording), or [`Error::CaptureFailed`] for other capture errors.
     fn start(&mut self, window: &GameWindow, max_fps: u32) -> Result<(), Error>;
 
-    /// The most recent frame, if one has arrived since `start`. Older frames are dropped,
+    /// Starts capture with an explicit color mode. Non-Windows adapters remain SDR-only.
+    /// A white value overrides the system reference in Auto, and is ignored in SDR.
+    ///
+    /// # Errors
+    /// Returns [`Error::Unsupported`] when the requested mode is not supported by this adapter.
+    fn start_with_mode(
+        &mut self,
+        window: &GameWindow,
+        max_fps: u32,
+        mode: CaptureColorMode,
+        _hdr_white_nits: Option<u32>,
+    ) -> Result<(), Error> {
+        if mode != CaptureColorMode::Sdr {
+            return Err(Error::Unsupported);
+        }
+        self.start(window, max_fps)
+    }
+
+    /// The actual color mode selected for the current capture session.
+    fn color_mode(&self) -> CaptureColorMode {
+        CaptureColorMode::Sdr
+    }
+
+    /// HDR reference white used for the current session, or None for SDR.
+    fn hdr_white_nits(&self) -> Option<u32> {
+        None
+    }
+
+    /// The most recent frame, if one has arrived since start. Older frames are dropped,
     /// never queued, so this is always "what the game looks like now". Shared (`Arc`) so
     /// callers don't copy megabytes of pixels.
     fn latest_frame(&self) -> Option<Arc<Frame>>;

@@ -2,6 +2,8 @@
 //! (ADR 0005), Windows.Media.Ocr for text (ADR 0004), `SendInput` for auto mode (ADR 0006).
 
 mod capture;
+mod display_color;
+mod hdr;
 mod input;
 mod ocr;
 mod process;

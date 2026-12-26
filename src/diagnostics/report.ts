@@ -113,7 +113,7 @@ export function buildChecks(input: DiagnosticsInput): Check[] {
       id: "capture",
       label: "Capture",
       status: fps >= MIN_GOOD_FPS ? "pass" : "warn",
-      detail: `${fps.toFixed(0)} frames/second`,
+      detail: `${fps.toFixed(0)} frames/second${cap.value.color_mode === "hdr" ? ` · HDR (${cap.value.hdr_white_nits ?? "unknown"} nits reference white)` : ""}`,
     });
   }
 

@@ -17,9 +17,9 @@ import {
   getCaptureStatus,
   openUrl,
   sampleRegions,
-  startCapture,
   stopCapture,
 } from "@/ipc/commands";
+import { startConfiguredCapture } from "@/settings/captureStart";
 import { readEchoRegions } from "@/ocr/appReader";
 import type { AppInfo, GameWindow } from "@/ipc/types";
 import type { ExtractedEcho } from "@/session/echoExtract";
@@ -107,7 +107,7 @@ async function start() {
   confirmation.value = ""; // re-armed every scan (ADR 0006)
   scan.value = createAutoScan(
     {
-      startCapture,
+      startCapture: async (fps) => (await startConfiguredCapture(fps, props.info?.platform ?? null)) !== null,
       stopCapture,
       frameSize: async () => {
         const status = await getCaptureStatus();
